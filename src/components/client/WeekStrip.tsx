@@ -124,6 +124,18 @@ export function WeekStrip({ fecha, onFecha, dayTypes, registros, inicioPlan }: P
             <button
               key={d.clave}
               onClick={() => onFecha(d.clave)}
+              /*
+                Los días eran botones sin nombre: con un lector de pantalla no
+                se sabía a dónde llevaban, y a ojo tampoco leían como algo que
+                se pueda tocar. Es la mitad de «no pueden ir atrás a
+                marcarlo»: el camino estaba y no se veía.
+              */
+              aria-label={`Ir al ${d.fecha.toLocaleDateString('es-ES', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+              })}`}
+              aria-current={activo}
               className={`flex flex-col items-center gap-1 rounded-2xl px-1 py-2.5 transition ${
                 activo ? 'bg-brand-50 ring-1 ring-brand-200' : 'hover:bg-slate-50'
               }`}

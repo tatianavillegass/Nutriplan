@@ -1707,6 +1707,35 @@ export function ClientView() {
         {laPestana === "hoy" && (
           <div className="space-y-5">
             {/*
+              EN QUÉ DÍA ESTÁS, CUANDO NO ES HOY
+              ==========================================================
+              «Se olvidan de marcar algo y no pueden ir atrás a marcarlo.» Ir
+              atrás se podía —la tira de la semana lleva a cualquier día— pero
+              nada decía **dónde estabas** una vez allí: la pantalla de un
+              martes es idéntica a la de hoy, así que o no se encontraba el
+              camino o, encontrado, no se sabía si lo que se marcaba iba a
+              parar al día bueno.
+              Esto dice las dos cosas: en qué día estás y que lo que marques se
+              apunta ahí. Y la vuelta, que es lo que hace que uno se atreva a
+              salir de hoy.
+            */}
+            {fecha !== claveFecha(new Date()) && (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 no-print">
+                <p className="text-xs leading-snug text-amber-900">
+                  Estás viendo el{" "}
+                  <strong className="font-semibold">{fechaLegible(fecha)}</strong>. Lo que
+                  marques se apunta en ese día.
+                </p>
+                <button
+                  onClick={() => setFecha(claveFecha(new Date()))}
+                  className="rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[12px] font-medium text-amber-900 transition hover:bg-amber-100"
+                >
+                  Volver a hoy
+                </button>
+              </div>
+            )}
+
+            {/*
               LA ENCUESTA DE LA SEMANA, DONDE SE ENTRA
               ==========================================================
               Vivía en «Resumen» y **no la contestaba nadie**: a esa pestaña se
@@ -1881,6 +1910,8 @@ export function ClientView() {
                 entrenos={registro?.actividad ?? []}
                 onGuardar={(actividad) => guardar({ actividad })}
                 soloLectura={!soyElCliente}
+                /* La tira de la semana lleva a su día: ver `EntrenosDelDia`. */
+                onFecha={setFecha}
               />
             )}
 

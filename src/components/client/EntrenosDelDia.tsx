@@ -17,6 +17,13 @@ interface Props {
   entrenos: Actividad[];
   onGuardar: (entrenos: Actividad[]) => void;
   soloLectura?: boolean;
+  /**
+   * Ir a otro día. La tira de la semana enseñaba dónde cayeron los entrenos y
+   * **no se podía tocar**: se veía el martes en blanco, se sabía que faltaba
+   * apuntarlo y no había manera de llegar. «Se olvidan de marcar algo y no
+   * pueden ir atrás a marcarlo.»
+   */
+  onFecha?: (fecha: string) => void;
 }
 
 /** Sin objetivo que cumplir, tampoco hay nada que se ponga en rojo. */
@@ -54,8 +61,22 @@ export function EntrenosDelDia({
   entrenos,
   onGuardar,
   soloLectura = false,
+  onFecha,
 }: Props) {
   const [abriendo, setAbriendo] = useState(false);
+  /**
+   * CORREGIR UN ENTRENO, NO SÓLO BORRARLO
+   * =====================================
+   * «Se equivocan marcando un entreno y no lo pueden editar.» Lo único que
+   * había era una × pequeña a la derecha: para arreglar un dedazo —fuerza en
+   * vez de cardio, o 50 minutos en vez de 15— había que borrarlo y volver a
+   * apuntarlo entero, y eso sólo lo hace quien ya sabe que se puede.
+   *
+   * Aquí se guarda cuál se está corrigiendo. Con uno abierto, el formulario es
+   * el mismo pero guarda **encima** en vez de añadir: un entreno corregido no
+   * es un entreno nuevo, y duplicarlo le mentiría a la semana.
+   */
+  const [corrigiendo, setCorrigiendo] = useState<string | null>(null);
   const [tipo, setTipo] = useState<TipoDeEntreno>('fuerza');
   const [otro, setOtro] = useState('');
   const [minutos, setMinutos] = useState('');
@@ -67,6 +88,7 @@ export function EntrenosDelDia({
 
   const limpiar = () => {
     setAbriendo(false);
+    setCorrigiendo(null);
     setTipo('fuerza');
     setOtro('');
     setMinutos('');
@@ -74,20 +96,43 @@ export function EntrenosDelDia({
     setNota('');
   };
 
+  /** Abre el formulario con lo que tenía, para corregirlo. */
+  const corregir = (e: Actividad) => {
+    setCorrigiendo(e.id);
+    setAbriendo(true);
+    setTipo(e.tipo);
+    setOtro(e.otro ?? '');
+    setMinutos(e.minutos != null ? String(e.minutos) : '');
+    setComoFue(e.comoFue);
+    setNota(e.nota ?? '');
+  };
+
   const apuntar = () => {
     const m = Number(minutos.replace(',', '.'));
-    onGuardar([
-      ...entrenos,
-      {
-        id: `en_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`,
-        tipo,
-        otro: tipo === 'otro' ? otro.trim() || undefined : undefined,
-        minutos: m > 0 ? Math.round(m) : undefined,
-        comoFue,
-        nota: nota.trim() || undefined,
-        createdAt: new Date().toISOString(),
-      },
-    ]);
+    const datos = {
+      tipo,
+      otro: tipo === 'otro' ? otro.trim() || undefined : undefined,
+      minutos: m > 0 ? Math.round(m) : undefined,
+      comoFue,
+      nota: nota.trim() || undefined,
+    };
+
+    onGuardar(
+      corrigiendo
+        ? /*
+           * Encima del que se está corrigiendo, conservando su id y su hora:
+           * es el mismo entreno con los datos bien, no uno nuevo.
+           */
+          entrenos.map((e) => (e.id === corrigiendo ? { ...e, ...datos } : e))
+        : [
+            ...entrenos,
+            {
+              id: `en_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`,
+              ...datos,
+              createdAt: new Date().toISOString(),
+            },
+          ],
+    );
     limpiar();
   };
 
@@ -111,11 +156,23 @@ export function EntrenosDelDia({
           const hay = d.entrenos.length > 0;
           return (
             <li key={d.fecha} className="flex-1">
-              <div
+              {/*
+                Y la tira lleva a su día. Enseñaba la semana sin poder tocarla:
+                se veía el hueco del martes y no había por dónde llegar. Un día
+                que no ha llegado no se ofrece — no hay nada que apuntar.
+              */}
+              <button
+                type="button"
+                onClick={() => onFecha && !d.futuro && onFecha(d.fecha)}
+                disabled={!onFecha || d.futuro}
+                aria-label={`Ir al ${nombreDelDia(d.fecha)}`}
+                aria-current={d.fecha === fecha}
                 title={
                   hay ? d.entrenos.map((e) => nombreDelEntreno(e)).join(', ') : undefined
                 }
-                className={`flex h-8 items-center justify-center rounded-lg border text-[11px] font-medium ${
+                className={`flex h-8 w-full items-center justify-center rounded-lg border text-[11px] font-medium transition ${
+                  d.fecha === fecha ? 'ring-1 ring-violet-400' : ''
+                } ${onFecha && !d.futuro ? 'hover:border-violet-400' : ''} ${
                   hay
                     ? 'border-violet-400 bg-violet-500 text-white'
                     : /* Lo que no ha llegado no está vacío: está por venir. */
@@ -126,7 +183,7 @@ export function EntrenosDelDia({
               >
                 {nombreDelDia(d.fecha)}
                 {d.entrenos.length > 1 && <span className="ml-0.5">{d.entrenos.length}</span>}
-              </div>
+              </button>
             </li>
           );
         })}
@@ -139,7 +196,22 @@ export function EntrenosDelDia({
               key={e.id}
               className="flex items-start gap-2 rounded-xl border border-violet-200 bg-white px-3 py-2"
             >
-              <span className="min-w-0 flex-1">
+              {/*
+                SE TOCA Y SE CORRIGE
+                ====================
+                La línea entera es el botón: para arreglar un dedazo no hay que
+                encontrar una × de ocho píxeles ni borrar y volver a escribirlo
+                todo. Quien sólo mira —la nutricionista— no la pulsa.
+              */}
+              <button
+                type="button"
+                onClick={() => !soloLectura && corregir(e)}
+                disabled={soloLectura}
+                aria-label={soloLectura ? undefined : `Corregir ${nombreDelEntreno(e)}`}
+                className={`min-w-0 flex-1 text-left ${
+                  soloLectura ? '' : 'rounded-lg transition hover:bg-violet-50'
+                }`}
+              >
                 <span className="block text-sm text-slate-800">
                   {nombreDelEntreno(e)}
                   {duracionLegible(e.minutos) && (
@@ -156,7 +228,10 @@ export function EntrenosDelDia({
                 {e.nota && (
                   <span className="block text-[11px] leading-snug text-slate-500">{e.nota}</span>
                 )}
-              </span>
+                {!soloLectura && (
+                  <span className="block text-[10px] text-violet-700">Tócalo para corregirlo</span>
+                )}
+              </button>
               {!soloLectura && (
                 <button
                   onClick={() => onGuardar(entrenos.filter((x) => x.id !== e.id))}
@@ -173,7 +248,9 @@ export function EntrenosDelDia({
 
       {soloLectura ? null : abriendo ? (
         <div className="rounded-xl border border-violet-200 bg-white p-3">
-          <p className="mb-1.5 text-[11px] text-slate-500">¿Qué has hecho?</p>
+          <p className="mb-1.5 text-[11px] text-slate-500">
+            {corrigiendo ? 'Corrige lo que no cuadre' : '¿Qué has hecho?'}
+          </p>
           <div className="flex flex-wrap gap-1.5">
             {TIPOS_DE_ENTRENO.map((t) => (
               <button
@@ -252,7 +329,7 @@ export function EntrenosDelDia({
               onClick={apuntar}
               className="rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-violet-700"
             >
-              Apuntar
+              {corrigiendo ? 'Guardar el cambio' : 'Apuntar'}
             </button>
           </div>
         </div>

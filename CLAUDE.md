@@ -1195,6 +1195,20 @@ si es una de estas decisiones:
   total—. Si a una toma le falta ese ángulo se deja el hueco en vez de saltarla,
   que si no parecería que la comparación es de otra fecha. Las dos cosas salen
   en su «Resumen» y en la ficha.
+- **Volver atrás a marcar lo que se olvidó.** «Se olvidan de marcar algo y no
+  pueden ir atrás a marcarlo.» Ir atrás **se podía** —la tira de la semana
+  lleva a cualquier día— pero no se veía: los días eran **botones sin nombre**,
+  que ni un lector de pantalla anuncia ni leen como algo que se pueda tocar; y
+  la tira de los entrenos, que enseña dónde cayeron, **no se podía tocar
+  siquiera**: se veía el hueco del martes y no había por dónde llegar. Las dos
+  llevan ahora a su día, y los días que no han llegado no se ofrecen porque no
+  hay nada que apuntar en ellos.
+- **Y se dice en qué día estás cuando no es hoy.** La pantalla de un martes es
+  idéntica a la de hoy, así que encontrado el camino quedaba la otra mitad del
+  problema: no saber si lo que marcas va a parar al día bueno. Una línea en
+  ámbar lo dice —«Estás viendo el martes 24. Lo que marques se apunta en ese
+  día»— con la vuelta al lado, que es lo que hace que uno se atreva a salir de
+  hoy. En hoy no sale: un aviso que está siempre deja de leerse.
 - **Los entrenos se cuentan, no se aprueban.** Varias clientas pedían llevar la
   cuenta de lo que entrenan, y la tentación es copiar las metas: objetivo
   semanal, anillo y racha. **Aquí no vale.** Una meta —dos litros de agua— se
@@ -1213,8 +1227,13 @@ si es una de estas decisiones:
   **lista cerrada** (`TIPOS_DE_ENTRENO`) con «otro» para escribirlo, porque a
   texto libre «fuerza», «Fuerza» y «gym» son tres cosas y entonces «este mes, 6
   de fuerza y 4 de correr» —que es lo que se mira en consulta— no se puede
-  decir; cada «otro» agrupa por su nombre. El «cómo fue» son **tres caras y no
-  del 1 al 10**: puntuarse el entrenamiento lleva al mismo sitio que puntuarse
+  decir; cada «otro» agrupa por su nombre. **Un entreno se corrige tocándolo**:
+  lo único que había era una × pequeña, así que arreglar un dedazo —fuerza en
+  vez de cardio, 50 minutos en vez de 15— era borrarlo y volver a apuntarlo
+  entero, y eso sólo lo hace quien ya sabe que se puede. Se abre con sus datos
+  y **guarda encima**, conservando su id y la hora en que se apuntó: un entreno
+  corregido no es uno nuevo, y duplicarlo le mentiría a la semana. El «cómo
+  fue» son **tres caras y no del 1 al 10**: puntuarse el entrenamiento lleva al mismo sitio que puntuarse
   el día, y flojo no es malo. Van **varios por día**: hay quien corre por la
   mañana y va a pilates por la tarde. Viven en `RegistroDia.actividad` —**y no
   en `entrenos`, que ya existe** y es otra cosa: los vídeos de un reto que ella
