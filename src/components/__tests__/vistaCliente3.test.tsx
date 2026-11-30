@@ -63,9 +63,14 @@ describe('El cliente ve en qué grupo está cada alimento', () => {
     expect(cottage.tagName).toBe('BUTTON');
   });
 
+  /*
+   * «La que quieras» es de la fruta. El buscador de los demás subgrupos lleva
+   * su propio pie —«N equivalentes más»— porque ahí lo que se ofrece no es
+   * libre: es que hay más si lo que tienes no te sirve.
+   */
   it('la fruta sigue siendo un genérico con buscador', () => {
     pintar();
-    expect(screen.getByText(/la que quieras/)).toBeTruthy();
+    expect(screen.getAllByText(/la que quieras/).length).toBeGreaterThan(0);
   });
 });
 

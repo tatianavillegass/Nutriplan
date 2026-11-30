@@ -10,7 +10,9 @@ import {
   libresDeComida,
   notaAceite,
   repartoElegible,
+  tachadoAMano,
 } from '../../utils/pantry';
+import { gramosPorIntercambio } from '../../utils/recipeComposition';
 import { balanceComida, balanceGrasa, balanceSubgruposDeBucket } from '../../utils/dailyBudget';
 import { seleccionPorBucket, seleccionPorGrupo } from '../../utils/marcado';
 import { BUCKET_LABEL } from '../../utils/mealOptions';
@@ -34,6 +36,12 @@ interface Props {
    * la comida: abajo del todo no se sabía si eran de la merienda o de la cena.
    */
   acciones?: React.ReactNode;
+  /**
+   * Si un alimento del catálogo se le puede ofrecer. Hace falta para buscar
+   * fuera de su despensa: el catálogo que lee su app no viene filtrado por sus
+   * alergias ni por sus patologías.
+   */
+  permitido?: (f: Alimento) => boolean;
 }
 
 /*
@@ -177,11 +185,19 @@ function GrupoGenerico({
   opciones,
   marcadas,
   onElegir,
+  /**
+   * Qué se lee al lado del nombre cuando no hay nada elegido. «La que
+   * quieras» es de la fruta —una porción de fruta es cualquier fruta— y no
+   * vale para el buscador de un subgrupo cerrado: ahí lo que se ofrece no es
+   * libre, es «hay más si lo que tienes no te sirve».
+   */
+  pie = (n: number) => `la que quieras — ${n} opciones`,
 }: {
   nombre: string;
   opciones: Alimento[];
   marcadas: (foodId: string) => number;
   onElegir: (foodId: string) => void;
+  pie?: (n: number) => string;
 }) {
   const [abierto, setAbierto] = useState(false);
   const [q, setQ] = useState('');
@@ -207,7 +223,7 @@ function GrupoGenerico({
           <span className="text-slate-400">
             {elegidas.length
               ? elegidas.map((f) => f.nombre.toLowerCase()).join(', ')
-              : `la que quieras — ${opciones.length} opciones`}
+              : pie(opciones.length)}
           </span>
         </span>
         <span className="shrink-0 text-[10px] text-slate-400">{abierto ? '▾' : '▸'}</span>
@@ -257,7 +273,15 @@ function GrupoGenerico({
  * cliente ve el alimento y sus gramos; el aviso vive en la despensa de la
  * nutricionista, que es quien decide si lo pone o no.
  */
-export function FoodPortionPicker({ dayType, meal, foods, porciones, onMarcar, acciones }: Props) {
+export function FoodPortionPicker({
+  dayType,
+  meal,
+  foods,
+  porciones,
+  onMarcar,
+  acciones,
+  permitido,
+}: Props) {
   // El presupuesto se mira a dos niveles: por macro y por subgrupo.
   const seleccion = useMemo(() => seleccionPorBucket(porciones, foods), [porciones, foods]);
   const porGrupo = useMemo(() => seleccionPorGrupo(porciones, foods), [porciones, foods]);
@@ -496,6 +520,36 @@ export function FoodPortionPicker({ dayType, meal, foods, porciones, onMarcar, a
                 {!opciones.length && (
                   <li className="text-[11px] text-slate-400">Sin opciones disponibles.</li>
                 )}
+
+                {/*
+                  BUSCAR MÁS, DENTRO DE SU GRUPO
+                  ==========================================================
+                  «Si no quiero ninguna de las opciones de grasa o de proteína
+                  que tengo en el desayuno y quiero incluir otra cosa, quiero
+                  poder buscar más opciones.»
+                  Estaba decidido al revés —sólo la fruta y la verdura se
+                  abrían al catálogo— y el motivo era bueno: ofrecerle los
+                  veintiséis proteicos magros del catálogo es deshacer la
+                  comida que compuso su nutricionista. Pero lo que se pedía no
+                  era eso: es poder salir del paso el día que no te apetece
+                  nada de lo que tienes, y eso en fase 1 ya se podía. Va
+                  **debajo** y cerrado, así que lo que ella puso sigue siendo
+                  lo primero que se ve.
+                */}
+                {subgruposDe(b.bucket).map((g) => (
+                  <li key={`buscar-${g}`}>
+                    <BuscarEnElGrupo
+                      grupo={g}
+                      foods={foods}
+                      yaOfrecidos={opciones}
+                      dayType={dayType}
+                      mealId={meal.id}
+                      permitido={permitido}
+                      marcadas={marcadasEn}
+                      onElegir={(foodId) => onMarcar(meal.id, foodId, 1)}
+                    />
+                  </li>
+                ))}
               </ul>
             </div>
           );
@@ -556,5 +610,57 @@ export function FoodPortionPicker({ dayType, meal, foods, porciones, onMarcar, a
         </div>
       )}
     </section>
+  );
+}
+
+/**
+ * EL RESTO DEL SUBGRUPO, A UN TOQUE
+ * =================================
+ * Lo que su nutricionista le puso va arriba y esto va al final, cerrado: no
+ * compite con lo suyo, está para el día que no apetece nada de la lista.
+ *
+ * **Lo vetado no se ofrece.** El catálogo que lee su app es el de la consulta
+ * tal cual, sin filtrar por sus alergias ni por sus patologías, así que sin
+ * `permitido` se le ofrecerían gambas a una alérgica al crustáceo. Y lo que
+ * ella tachó a mano tampoco: una exclusión es una decisión, no un hueco.
+ */
+function BuscarEnElGrupo({
+  grupo,
+  foods,
+  yaOfrecidos,
+  dayType,
+  mealId,
+  permitido,
+  marcadas,
+  onElegir,
+}: {
+  grupo: ExchangeGroupId;
+  foods: Alimento[];
+  yaOfrecidos: Alimento[];
+  dayType: DayType;
+  mealId: string;
+  permitido?: (f: Alimento) => boolean;
+  marcadas: (foodId: string) => number;
+  onElegir: (foodId: string) => void;
+}) {
+  const resto = foods.filter(
+    (f) =>
+      f.grupo === grupo &&
+      !yaOfrecidos.some((o) => o.id === f.id) &&
+      !tachadoAMano(dayType, mealId, f.id) &&
+      (!permitido || permitido(f)) &&
+      !!gramosPorIntercambio(f),
+  );
+
+  if (!resto.length) return null;
+
+  return (
+    <GrupoGenerico
+      nombre={`Buscar más ${EXCHANGE_GROUPS[grupo]?.nombre.toLowerCase() ?? ''}`}
+      opciones={resto}
+      marcadas={marcadas}
+      onElegir={onElegir}
+      pie={(n) => `${n} equivalentes más`}
+    />
   );
 }

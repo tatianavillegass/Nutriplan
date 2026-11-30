@@ -15,7 +15,12 @@ import {
 import { coincide } from '../../utils/similitud';
 import { SUBGRUPOS_ABIERTOS } from '../../utils/subgruposAbiertos';
 import { columnasDeComida } from '../../utils/combosGuardados';
-import { libresDeComida, notaAceite, repartoElegible } from '../../utils/pantry';
+import {
+  alimentosDeComida,
+  libresDeComida,
+  notaAceite,
+  repartoElegible,
+} from '../../utils/pantry';
 import { marcadoDeBucket, opcionElegida } from '../../utils/marcado';
 import {
   alternativasDe,
@@ -63,10 +68,13 @@ const CON_BUSCADOR = 8;
 function ListaDeCambio({
   item,
   alternativas,
+  suyos,
   onElegir,
 }: {
   item: ItemOpcion;
   alternativas: ItemOpcion[];
+  /** Ids de lo que su nutricionista le puso en esta comida. Van primero. */
+  suyos: Set<string>;
   onElegir: (alt: ItemOpcion) => void;
 }) {
   const [q, setQ] = useState('');
@@ -90,8 +98,21 @@ function ListaDeCambio({
         />
       )}
       <ul className="max-h-44 space-y-0.5 overflow-auto">
-        {visibles.map((alt) => (
+        {visibles.map((alt, i) => (
           <li key={alt.foodId}>
+            {/*
+              LO SUYO PRIMERO, Y LO DEMÁS DETRÁS DE UNA LÍNEA
+              ==========================================================
+              El subgrupo entero se abre porque se pidió —«quiero poder buscar
+              más opciones»— pero lo que compuso su nutricionista no se diluye
+              entre veintiséis: va arriba, y lo demás debajo de un rótulo que
+              dice lo que es.
+            */}
+            {!suyos.has(alt.foodId) && (i === 0 || suyos.has(visibles[i - 1].foodId)) && (
+              <p className="mt-1.5 mb-0.5 px-1.5 text-[9px] font-medium tracking-wide text-slate-400 uppercase">
+                Otros {comoSeLlama}
+              </p>
+            )}
             <button
               onClick={() => onElegir(alt)}
               className="w-full rounded px-1.5 py-1 text-left text-[12px] text-slate-700 transition hover:bg-white"
@@ -137,6 +158,16 @@ export function ScaledOptionsBoard({
   /** El aceite de cocción sale del reparto antes de generar opciones. */
   const { reserva } = useMemo(() => repartoElegible(dayType, meal), [dayType, meal]);
   const aceite = notaAceite(foods, reserva);
+
+  /**
+   * Lo que su nutricionista le puso en esta comida. Al abrir el subgrupo
+   * entero hace falta saber dónde acaba lo suyo y empieza el resto: sin esa
+   * línea, lo que ella compuso se diluye entre veintiséis alimentos.
+   */
+  const deSuDespensa = useMemo(
+    () => new Set<string>(alimentosDeComida(dayType, meal, foods).map((f) => f.id)),
+    [dayType, meal, foods],
+  );
 
   /**
    * LA QUE ESTÁ MARCADA SIEMPRE SALE, AUNQUE NO ESTÉ EN LA LISTA
@@ -382,7 +413,14 @@ export function ScaledOptionsBoard({
                             <div className="flex flex-wrap items-center gap-1">
                               <span className="text-[10px] text-slate-400">Cambiar:</span>
                               {o.items.map((it) => {
-                                const otras = alternativasDe(it, dayType, meal, foods, permitido);
+                                const otras = alternativasDe(
+                                  it,
+                                  dayType,
+                                  meal,
+                                  foods,
+                                  permitido,
+                                  true,
+                                );
                                 if (!otras.length) return null;
                                 const abierto = cambiando === `${o.id}:${it.foodId}`;
                                 return (
@@ -410,7 +448,15 @@ export function ScaledOptionsBoard({
                                 <ListaDeCambio
                                   key={it.foodId}
                                   item={it}
-                                  alternativas={alternativasDe(it, dayType, meal, foods, permitido)}
+                                  alternativas={alternativasDe(
+                                    it,
+                                    dayType,
+                                    meal,
+                                    foods,
+                                    permitido,
+                                    true,
+                                  )}
+                                  suyos={deSuDespensa}
                                   onElegir={(alt) => {
                                     /* Elegir la nueva sustituye a la de este
                                        macro: no hay que quitar la vieja a

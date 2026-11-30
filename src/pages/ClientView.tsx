@@ -2359,6 +2359,11 @@ export function ClientView() {
                         porciones={porciones}
                         onMarcar={marcarPorcion}
                         acciones={accionesDe(m.id, m.nombre)}
+                        /*
+                         * Para buscar fuera de su despensa: el catálogo que
+                         * lee su app no viene filtrado por sus alergias.
+                         */
+                        permitido={sePuedeOfrecer}
                       />
                       {/* Lo de siempre: repetir esta comida o usar una guardada. */}
                       {atajosDeComida(m)}

@@ -238,13 +238,23 @@ si es una de estas decisiones:
   y la clienta se quedaba comiendo arándanos todos los días. Una porción de
   fruta es cualquier fruta, y eso ya lo decidió la fase 3 con su genérico
   «Fruta»; la regla vive en un sitio y las dos fases la leen.
-  **En los demás subgrupos NO se abre, y se probó.** Se abrió en todos un rato
-  —la proteína son tres subgrupos y una cena con pollo, salmón y tofu es uno de
-  cada, así que ninguno tenía con quién cambiarse— y **Tats lo mandó retirar**:
-  en fase 2 lo que ella compone es la comida entera, y ofrecerle a la clienta
-  los veintiséis proteicos magros del catálogo le quita a ella la decisión de
-  qué cena. **La proteína se cambia en las recetas de fase 1**, que es donde el
-  plato ya está escrito y cambiar el pollo por merluza no lo deshace.
+  **En los demás subgrupos no se abre de entrada, y se probó.** Se abrió en
+  todos un rato —la proteína son tres subgrupos y una cena con pollo, salmón y
+  tofu es uno de cada, así que ninguno tenía con quién cambiarse— y **Tats lo
+  mandó retirar**: en fase 2 lo que ella compone es la comida entera, y
+  ofrecerle de entrada los veintiséis proteicos magros del catálogo le quita a
+  ella la decisión de qué cena.
+  **Pero se abren pidiéndolo, y eso lo cambiaron sus clientas.** «Si no quiero
+  ninguna de las opciones de grasa o de proteína que tengo en el desayuno y
+  quiero incluir otra cosa, quiero poder buscar más opciones.» No es querer
+  rehacer la comida —que es lo que la regla protegía— sino **poder salir del
+  paso el día que no apetece nada de la lista**; y en fase 1 eso ya se podía,
+  así que lo que había era una libertad que se perdía al avanzar de fase. En
+  fase 2 lo pide `alternativasDe(..., abrirTodo)` y en fase 3 un **«Buscar más
+  <subgrupo>»** debajo de cada grupo pautado, cerrado y al final. Lo que ella
+  puso **sigue yendo primero**, y en fase 2 lo demás va detrás de un rótulo
+  («Otros proteicos magros») para que no se diluya entre veintiséis. El filtro
+  de siempre no se toca: ni lo tachado a mano ni lo que tiene vetado.
   Las de su despensa van **primero**, que son las que ella sugirió. Siguen fuera
   **lo que ella tachó a mano** (`tachadoAMano`, que no es `estaExcluido`: con
   una lista propia todo lo que no esté en ella sale «excluido», y eso son las

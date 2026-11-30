@@ -47,7 +47,8 @@ import { roundPortion } from './macros';
  * cupieron arándanos, esta pantalla decía «no hay nada que cambiar» y la
  * clienta se quedaba comiendo arándanos todos los días.
  *
- * **Y en los demás subgrupos no se abre, a propósito.** Se probó a abrirlo en
+ * **Y en los demás subgrupos no se abre de entrada, a propósito** (se abren
+ * pidiéndolo: ver `abrirTodo` más abajo). Se probó a abrirlo en
  * todos —la proteína son tres subgrupos y una cena con pollo, salmón y tofu es
  * uno de cada, así que ninguno tenía con quién cambiarse— y se retiró: en fase
  * 2 lo que la nutricionista compone es la comida entera, y ofrecerle a la
@@ -80,6 +81,25 @@ export function alternativasDe(
    * app no viene filtrado.
    */
   permitido?: (f: Alimento) => boolean,
+  /**
+   * ABRIR EL SUBGRUPO ENTERO, CUANDO SE PIDE
+   * ========================================
+   * Por defecto sólo se abren la fruta y la verdura (`SUBGRUPOS_ABIERTOS`), y
+   * el motivo era bueno: en fase 2 lo que compone la nutricionista es la
+   * comida entera, y soltarle los veintiséis proteicos magros del catálogo es
+   * deshacerla.
+   *
+   * Lo cambian sus clientas, y con un motivo que no estaba sobre la mesa: «si
+   * no quiero ninguna de las opciones de grasa o de proteína que tengo en el
+   * desayuno y quiero incluir otra cosa, quiero poder buscar más opciones».
+   * No es querer rehacer la comida: es poder salir del paso el día que no te
+   * apetece nada de lo que tienes — y en fase 1 eso ya se podía, así que lo
+   * que había era una libertad que se perdía al avanzar de fase.
+   *
+   * Lo que ella puso **sigue yendo primero** en la lista, que es lo que
+   * protegía la regla de antes.
+   */
+  abrirTodo = false,
 ): ItemOpcion[] {
   /*
    * También lo suyo pasa por el filtro: un alérgeno es sí o no, y da igual
@@ -94,7 +114,7 @@ export function alternativasDe(
    * El resto del subgrupo, detrás de las suyas: sin lo que ella haya tachado y
    * sin lo que la clienta tenga vetado. Ver la cabecera.
    */
-  const resto = esAbierto(item.grupo)
+  const resto = abrirTodo || esAbierto(item.grupo)
     ? foods.filter(
         (f) =>
           f.grupo === item.grupo &&
