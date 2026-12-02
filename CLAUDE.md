@@ -1060,6 +1060,20 @@ si es una de estas decisiones:
   final de «Recetas» («Tu plan en papel», o «Tus comidas en papel» en fase 2)
   que dice para qué sirve, porque un botón suelto no lo dice. Si esa pestaña no
   existe en su fase, va a **«Resumen»**.
+- **Y en el móvil, imprimir no siempre existe.** «La hoja de la nevera en fase
+  2 no funciona para el cliente»: la pulsan y **no pasa nada**. La hoja se
+  genera bien —comprobado, con sus columnas y sus cantidades—; lo que no
+  funciona es `window.print()`, que en un móvil **se ignora** en las webs
+  abiertas dentro de otra app y en los accesos directos a la pantalla de
+  inicio. Sin error y sin aviso, que es lo peor: no hay nada que leer. Y no se
+  puede detectar desde el código —la función existe igual, sólo que no hace
+  nada—, así que no vale con avisar: hay que dar otro camino. Ahora la tarjeta
+  lleva **«Ver la hoja»** delante del PDF y la pinta en la propia app
+  (`PlanDocument enPantalla`), donde se lee, se le hace una foto o se comparte
+  — que es lo que se iba a hacer con el papel. Va **cerrada** (un folio no
+  puede ocupar la pantalla siempre) y **se desplaza a lo ancho** en vez de
+  encogerse, porque una hoja ilegible es peor que una que hay que mover con el
+  dedo. Imprimir se queda al lado, que en un ordenador sigue siendo lo mejor.
 - **«Fuera del paso» era, en realidad, enterrado.** «En fase 3 no me deja
   exportar en PDF» — y el botón estaba: al final de la pantalla del día, que
   es donde caía cuando no hay pestaña «Recetas». En fase 1 casi siempre la hay

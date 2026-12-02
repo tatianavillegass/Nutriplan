@@ -760,6 +760,21 @@ export function ClientView() {
    * qué sirve. Si esa pestaña no existe en su fase, se queda al final del
    * plan: fuera del paso, pero nunca inalcanzable.
    */
+  /**
+   * VERLA EN PANTALLA, PORQUE EN EL MÓVIL IMPRIMIR NO SIEMPRE HACE NADA
+   * ===================================================================
+   * «La hoja de la nevera en fase 2 no funciona para el cliente»: la pulsan y
+   * no pasa nada. No es la hoja —se genera bien, con sus columnas y sus
+   * cantidades— es que **`window.print()` en un móvil se ignora** en las webs
+   * que se abren dentro de otra app y en los accesos directos a la pantalla de
+   * inicio. Sin error, sin aviso: no pasa nada.
+   *
+   * Así que la hoja se puede ver aquí mismo. Desde la pantalla se lee, se hace
+   * una foto o se comparte, que es lo que se iba a hacer con el papel. El PDF
+   * se queda al lado para quien esté en un ordenador.
+   */
+  const [viendoLaHoja, setViendoLaHoja] = useState(false);
+
   const planEnPapel = (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 no-print">
       <div className="min-w-0">
@@ -772,13 +787,48 @@ export function ClientView() {
             : "Para imprimirlo o tenerlo guardado sin abrir la app."}
         </p>
       </div>
-      {/* En fase 2 lo que sale es una hoja para colgar, y decirlo cambia
-          lo que se espera del botón: no es «el plan en PDF». */}
-      <Button variant="outline" onClick={imprimir}>
-        {plan.fase === 2 ? "Hoja para la nevera" : "Exportar PDF"}
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        {/*
+          Primero verla: es lo que funciona en cualquier teléfono, que es
+          donde se abre esto. Imprimir queda al lado para el ordenador.
+        */}
+        <Button onClick={() => setViendoLaHoja((v) => !v)}>
+          {viendoLaHoja ? "Cerrar" : "Ver la hoja"}
+        </Button>
+        {/* En fase 2 lo que sale es una hoja para colgar, y decirlo cambia
+            lo que se espera del botón: no es «el plan en PDF». */}
+        <Button variant="outline" onClick={imprimir}>
+          {plan.fase === 2 ? "Hoja para la nevera" : "Exportar PDF"}
+        </Button>
+      </div>
     </div>
   );
+
+  /** La hoja, pintada en la pantalla, debajo de su tarjeta. */
+  const laHojaEnPantalla = viendoLaHoja ? (
+    <div className="rounded-xl border border-slate-200 bg-white p-2 no-print">
+      <p className="mb-2 px-1 text-[11px] leading-snug text-slate-500">
+        Ésta es tu hoja. Puedes hacerle una foto o compartirla; si estás en un ordenador, con
+        «{plan.fase === 2 ? "Hoja para la nevera" : "Exportar PDF"}» la guardas en PDF.
+      </p>
+      {/*
+        A lo ancho se desplaza: la hoja está pensada para un folio y encogerla
+        hasta que quepa en un móvil la dejaría ilegible, que es peor que
+        moverla con el dedo.
+      */}
+      <div className="overflow-x-auto">
+        <div className="min-w-[640px]">
+          <PlanDocument
+            client={client}
+            plan={plan}
+            recipes={recipes}
+            foods={foods}
+            enPantalla
+          />
+        </div>
+      </div>
+    </div>
+  ) : null;
 
   /**
    * «ME LO HE COMIDO», DESDE LA BIBLIOTECA
@@ -1703,6 +1753,7 @@ export function ClientView() {
             {susRecursos.length > 0 && <RecursosTab recursos={susRecursos} />}
 
             {planEnPapel}
+            {laHojaEnPantalla}
           </div>
         )}
 
@@ -1721,6 +1772,7 @@ export function ClientView() {
               plan y no del día: es el sitio para algo que se hace una vez.
             */}
             {!hayPestana("recetas") && planEnPapel}
+            {!hayPestana("recetas") && laHojaEnPantalla}
 
             {/*
               A las presenciales las mide la nutricionista con el plicómetro;

@@ -24,14 +24,29 @@ export function PlanDocument({
   plan,
   recipes,
   foods,
+  enPantalla = false,
 }: {
   client: Client;
   plan: Plan;
   recipes: Receta[];
   foods: Alimento[];
+  /**
+   * EN EL MÓVIL, IMPRIMIR NO SIEMPRE EXISTE
+   * =======================================
+   * Este documento vive oculto y sale al imprimir. Pero «imprimir» en un móvil
+   * es, en muchos navegadores, **no hacer nada**: en las webs que se abren
+   * dentro de otra app y en los accesos directos a la pantalla de inicio, la
+   * orden se ignora sin error ninguno. La clienta pulsa y no pasa nada — y es
+   * lo que pasaba con la hoja de la nevera.
+   *
+   * Con esto el mismo documento se pinta **en la pantalla**, donde se puede
+   * leer, guardar como foto o compartir. No sustituye al PDF: lo acompaña,
+   * porque en un ordenador imprimir sigue siendo lo mejor.
+   */
+  enPantalla?: boolean;
 }) {
   return (
-    <div className="print-only">
+    <div className={enPantalla ? 'bg-white' : 'print-only'}>
       {plan.fase === 1 ? (
         <RecipeSheetPDF client={client} plan={plan} recipes={recipes} foods={foods} />
       ) : plan.fase === 2 ? (
