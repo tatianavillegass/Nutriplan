@@ -35,6 +35,7 @@ const POLLO = food('a-pollo', 'Pollo', 'proteicos_magros', 30);
 const PAVO = food('a-pavo', 'Pavo', 'proteicos_magros', 30);
 const GAMBAS = food('a-gambas', 'Gambas', 'proteicos_magros', 40);
 const AVENA = food('a-avena', 'Avena', 'almidones', 20);
+const AGUACATE = food('a-aguacate', 'Aguacate', 'grasas', 70);
 const FOODS = [POLLO, PAVO, GAMBAS, AVENA];
 
 const DESAYUNO: Meal = { id: 'desayuno', nombre: 'Desayuno', slot: 'desayuno', orden: 1 };
@@ -46,7 +47,7 @@ const DIA: DayType = {
   proteinaGkg: 2,
   hcGkg: 3,
   meals: [DESAYUNO],
-  grid: { desayuno: { proteicos_magros: 2 } },
+  grid: { desayuno: { proteicos_magros: 2, grasas: 1 } },
   notas: {},
   despensa: { desayuno: { seleccion: [POLLO.id] } },
 } as unknown as DayType;
@@ -105,5 +106,50 @@ describe('El buscador de cada grupo', () => {
   it('no ofrece grupos que ese día no lleva', () => {
     pintar();
     expect(screen.queryByText(/Buscar más almidones/i)).toBeNull();
+  });
+});
+
+/**
+ * BAJAR LA PORCIÓN DE LO QUE VINO DE UNA RECETA
+ *
+ * «Si agrega el wrap de atún cremoso y le aparece que se pasó en grasa, la
+ * persona debe poder bajar la porción de aguacate.» Lo que entra desde una
+ * receta no suele estar en la despensa de esa comida, así que caía en el
+ * bloque «Apuntado de una receta» — que sólo tenía una ×: o estaba entero o no
+ * estaba. Quitar el aguacate del wrap no es lo que se quiere; se quiere menos.
+ */
+describe('Lo apuntado desde una receta', () => {
+  const conAguacate = () => {
+    const onMarcar = vi.fn();
+    render(
+      <FoodPortionPicker
+        dayType={DIA}
+        meal={DESAYUNO}
+        foods={[...FOODS, AGUACATE]}
+        /* El aguacate no está en su despensa: vino del wrap. */
+        porciones={{ desayuno: { [AGUACATE.id]: 2 } }}
+        onMarcar={onMarcar}
+      />,
+    );
+    return onMarcar;
+  };
+
+  it('se puede bajar media porción', () => {
+    const onMarcar = conAguacate();
+    fireEvent.click(screen.getByLabelText(/Quitar media porción de Aguacate/i));
+    expect(onMarcar).toHaveBeenCalledWith('desayuno', AGUACATE.id, -0.5);
+  });
+
+  it('y subirla', () => {
+    const onMarcar = conAguacate();
+    fireEvent.click(screen.getByLabelText(/Añadir media porción de Aguacate/i));
+    expect(onMarcar).toHaveBeenCalledWith('desayuno', AGUACATE.id, 0.5);
+  });
+
+  /* Y quitarlo entero sigue estando, para cuando no se comió. */
+  it('o quitarlo del todo', () => {
+    const onMarcar = conAguacate();
+    fireEvent.click(screen.getByLabelText(/Quitar Aguacate de desayuno/i));
+    expect(onMarcar).toHaveBeenCalledWith('desayuno', AGUACATE.id, -2);
   });
 });

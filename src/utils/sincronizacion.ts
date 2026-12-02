@@ -413,6 +413,38 @@ function alVolverAlSeguimiento() {
   if (perfil) void preguntarPorLoNuevo(perfil);
 }
 
+/**
+ * LO MARCADO SE SUBE AL SALIR, NO AL VOLVER
+ * =========================================
+ * «Me aparece que la persona no ha marcado las comidas, pero ella me dice que
+ * sí — y en cuanto marcan otra cosa de ese día se me pone todo verde.»
+ *
+ * Era esto. Cada cambio espera un segundo y medio antes de subir, para no
+ * mandar una petición por cada toque. En un ordenador no se nota; en un móvil
+ * **ese segundo y medio casi nunca llega**: se marca el desayuno y se bloquea
+ * la pantalla o se cambia de app, y el navegador congela los temporizadores de
+ * la pestaña que se va al fondo. `beforeunload`, que era lo único que había
+ * para ese caso, **no suena en móvil** al cambiar de app — sólo al cerrar la
+ * pestaña a mano, que nadie hace.
+ *
+ * Así que el día se quedaba en su teléfono hasta que volvía a tocar algo, y
+ * entonces subía todo de golpe: de ahí lo de «se pone todo verde de pronto».
+ * No era que no lo hubieran marcado; era que no había llegado.
+ *
+ * `visibilitychange → hidden` es la señal que sí da el móvil al irse, y es la
+ * última oportunidad de mandarlo. No se espera a que termine —la pestaña ya se
+ * va— pero la petición sale, y si no llegara, lo que no se dio por enviado
+ * vuelve a salir en el siguiente intento.
+ */
+function alIrseDeLaApp() {
+  if (document.visibilityState !== "hidden") return;
+  if (temporizador) {
+    clearTimeout(temporizador);
+    temporizador = null;
+  }
+  if (pendiente) void empujar();
+}
+
 function alVolverAlaApp() {
   if (document.visibilityState !== "visible") return;
   void repasarPlan();
@@ -439,6 +471,22 @@ export function arrancarSincronizacion(perfil: Perfil): void {
    * ahora sólo se pregunta por lo tocado después de este momento.
    */
   registrosAlDia();
+
+  /*
+   * Irse de la app es la última oportunidad de subir lo que falte, y le pasa a
+   * cualquiera de los dos: ella montando un plan en el móvil entre consultas,
+   * y la clienta marcando el desayuno antes de guardar el teléfono.
+   */
+  if (typeof document !== "undefined") {
+    document.addEventListener("visibilitychange", alIrseDeLaApp);
+  }
+  /*
+   * `pagehide` cubre lo que `visibilitychange` no: en iOS, salir con el gesto
+   * de volver atrás puede llevarse la página sin pasar por «oculta».
+   */
+  if (typeof window !== "undefined") {
+    window.addEventListener("pagehide", alSalirDeLaPagina);
+  }
 
   if (perfil.rol === "cliente" && typeof document !== "undefined") {
     document.addEventListener("visibilitychange", alVolverAlaApp);
@@ -506,11 +554,13 @@ export function pararSincronizacion(): void {
   if (typeof document !== "undefined") {
     document.removeEventListener("visibilitychange", alVolverAlaApp);
     document.removeEventListener("visibilitychange", alVolverAlSeguimiento);
+    document.removeEventListener("visibilitychange", alIrseDeLaApp);
   }
   perfilActivo = null;
   pendiente = false;
   if (typeof window !== "undefined") {
     window.removeEventListener("beforeunload", alSalirDeLaPagina);
+    window.removeEventListener("pagehide", alSalirDeLaPagina);
     window.removeEventListener("online", alVolverLaRed);
   }
 }

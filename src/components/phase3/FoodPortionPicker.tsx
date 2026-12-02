@@ -570,13 +570,49 @@ export function FoodPortionPicker({
           </p>
           <ul className="space-y-0.5">
             {apuntadoFuera.map(({ food, n }) => (
-              <li key={food.id} className="flex items-baseline gap-2 text-[12px]">
-                <span className="min-w-0 flex-1 truncate text-slate-700">{food.nombre}</span>
-                <span className="tnum text-slate-500">{enPorciones(n)}</span>
+              <li key={food.id} className="flex items-center gap-2 text-[12px]">
+                <span className="min-w-0 flex-1 truncate text-slate-700">
+                  {food.nombre}
+                  <span className="tnum ml-1.5 text-[10px] text-slate-400">
+                    {gramosMarcados(food, n)} {food.unidad ?? 'g'}
+                  </span>
+                </span>
+
+                {/*
+                  SE BAJA, NO SÓLO SE QUITA
+                  ==========================================================
+                  «Si agrega el wrap de atún cremoso y le aparece que se pasó
+                  en grasa, debe poder bajar la porción de aguacate.» Esto sólo
+                  tenía una ×: o estaba entero o no estaba, y quitar el aguacate
+                  del wrap no es lo que quiere — quiere ponerle menos.
+                  Es el mismo −/+ de media en media de lo que lleva marcado:
+                  que un alimento se pueda ajustar o no dependa de si venía de
+                  una receta era una distinción que sólo existía por dentro.
+                */}
+                <div className="flex shrink-0 items-center gap-1 rounded-lg bg-white px-1 py-0.5">
+                  <button
+                    onClick={() => onMarcar(meal.id, food.id, -pasoDePorcion(food))}
+                    aria-label={`Quitar media porción de ${food.nombre}`}
+                    className="h-6 w-6 rounded text-sm leading-none text-slate-600 transition hover:bg-slate-100"
+                  >
+                    −
+                  </button>
+                  <span className="tnum w-6 text-center text-[12px] font-semibold text-slate-800">
+                    {enPorciones(n)}
+                  </span>
+                  <button
+                    onClick={() => onMarcar(meal.id, food.id, pasoDePorcion(food))}
+                    aria-label={`Añadir media porción de ${food.nombre}`}
+                    className="h-6 w-6 rounded text-sm leading-none text-slate-600 transition hover:bg-slate-100"
+                  >
+                    +
+                  </button>
+                </div>
+
                 <button
                   onClick={() => onMarcar(meal.id, food.id, -n)}
                   aria-label={`Quitar ${food.nombre} de ${meal.nombre.toLowerCase()}`}
-                  className="text-slate-300 transition hover:text-rose-600"
+                  className="shrink-0 text-slate-300 transition hover:text-rose-600"
                 >
                   ×
                 </button>
@@ -584,7 +620,8 @@ export function FoodPortionPicker({
             ))}
           </ul>
           <p className="mt-1 text-[10px] leading-snug text-slate-400">
-            Ya está contado en lo que te queda. Quítalo si no lo comiste.
+            Ya está contado en lo que te queda. Ajústalo si pusiste más o menos, o quítalo si no
+            lo comiste.
           </p>
         </div>
       )}

@@ -1324,6 +1324,29 @@ si es una de estas decisiones:
   (`findFood`). No es tan exacto como el enlace, pero **equivocarse avisando de
   más es mucho mejor que callar un alimento prohibido**: un aviso se lee y se
   descarta en un segundo, y lo otro acaba en el plato.
+- **Lo marcado se sube al salir de la app, no al volver.** «Me aparece que la
+  persona no ha marcado las comidas, pero ella me dice que sí — y en cuanto
+  marcan otra cosa de ese día se me pone todo verde.» Cada cambio espera **un
+  segundo y medio** antes de subir, para no mandar una petición por cada toque.
+  En un ordenador no se nota; en un móvil **ese segundo y medio casi nunca
+  llega**: se marca el desayuno y se bloquea la pantalla o se cambia de app, y
+  el navegador congela los temporizadores de la pestaña que se va al fondo.
+  `beforeunload`, lo único que había para ese caso, **no suena en móvil** al
+  cambiar de app — sólo al cerrar la pestaña a mano, que nadie hace. Así que el
+  día se quedaba en el teléfono hasta el siguiente toque y entonces subía todo
+  de golpe: de ahí «se pone todo verde de pronto». **No era que no lo hubieran
+  marcado: es que no había llegado.** Ahora `visibilitychange → hidden` —la
+  señal que sí da el móvil al irse— cancela la espera y manda lo pendiente, y
+  `pagehide` cubre el gesto de volver atrás de iOS, que puede llevarse la
+  página sin pasar por «oculta». Vale para los dos lados: ella también monta
+  planes en el móvil entre consultas.
+- **Lo que viene de una receta se puede bajar, no sólo quitar.** «Si agrega el
+  wrap de atún cremoso y le aparece que se pasó en grasa, debe poder bajar la
+  porción de aguacate.» El bloque «Apuntado de una receta» tenía **sólo una
+  ×**: o estaba entero o no estaba, y quitar el aguacate del wrap no es lo que
+  se quiere — se quiere ponerle menos. Lleva el mismo **−/+ de media en media**
+  que lo marcado a mano: que un alimento se pueda ajustar o no dependa de si
+  vino de una receta era una distinción que sólo existía por dentro.
 - **Lo que marcó la clienta cuenta aunque el plan haya cambiado después.** «En
   el seguimiento aparece que el cliente no ha marcado algunos días y ellos
   dicen que sí han marcado todo.» Tenían razón los dos. `adherenciaDelDia`
