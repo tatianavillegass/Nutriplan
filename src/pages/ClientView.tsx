@@ -109,6 +109,7 @@ import {
   balanceDelDia,
   extrasDeComida,
   hayAlgoMarcado,
+  porcionesDeSuAlimento,
   porcionesSueltas,
   vaciarLoMarcado,
 } from "../utils/diary";
@@ -1082,8 +1083,42 @@ export function ClientView() {
    * eso el resumen del pie sigue sumándolos todos sin enterarse del cambio.
    */
   const extras = registro?.extras ?? [];
-  const anadirExtra = (extra: (typeof extras)[number]) =>
+  /**
+   * «CUÉNTAMELO EN EL PLAN» ES MARCARLO EN SU COMIDA
+   * ================================================
+   * Antes se guardaba como un extra con una marca, y esa marca sólo movía el
+   * **total del día**: la comida donde lo apuntaban seguía igual, y desde
+   * fuera eso es «no lo agrega». Y había otro camino —la calculadora de la
+   * etiqueta— que sí lo marcaba en su comida: dos puertas al mismo sitio
+   * haciendo cosas distintas, y la que se usara decidía si el desayuno se
+   * enteraba.
+   *
+   * Ahora las dos hacen lo mismo: marcarlo donde se comió. Y como ya es una
+   * porción marcada, se ajusta con el −/+ de esa comida y se quita con su ×,
+   * que es donde se va a buscar.
+   *
+   * **No se guarda además como extra**: estaría contado dos veces, una en la
+   * comida y otra en el total del día.
+   */
+  const comoPorcionesDeLaComida = (extra: (typeof extras)[number]) => {
+    if (!puedeContarEnElPlan || !extra.enElPlan || !extra.momento || !extra.foodId) return;
+    const cuantas = porcionesDeSuAlimento(extra, foods);
+    return cuantas && cuantas > 0 ? { mealId: extra.momento, cuantas } : undefined;
+  };
+
+  const anadirExtra = (extra: (typeof extras)[number]) => {
+    const enLaComida = comoPorcionesDeLaComida(extra);
+    if (enLaComida)
+      return guardar({
+        porciones: marcarAlimento(
+          porciones,
+          enLaComida.mealId,
+          extra.foodId as string,
+          enLaComida.cuantas,
+        ),
+      });
     guardar({ extras: [...extras, extra] });
+  };
   const quitarExtra = (extraId: string) =>
     guardar({ extras: extras.filter((e) => e.id !== extraId) });
 
@@ -1094,12 +1129,30 @@ export function ClientView() {
    * nada, en fase 2 se elige la comida entera y en fase 4 todo son bocados.
    */
   const puedeContarEnElPlan = plan.fase === 3;
-  const cambiarDestinoExtra = (extraId: string, enElPlan: boolean) =>
+  const cambiarDestinoExtra = (extraId: string, enElPlan: boolean) => {
+    const extra = extras.find((e) => e.id === extraId);
+    /*
+     * Pasarlo al plan es lo mismo que haberlo apuntado así desde el principio:
+     * se marca en su comida y deja de ser un extra. La vuelta se hace con el
+     * −/+ o la × de esa comida, que es donde está.
+     */
+    const enLaComida = extra && enElPlan ? comoPorcionesDeLaComida({ ...extra, enElPlan }) : undefined;
+    if (extra && enLaComida)
+      return guardar({
+        extras: extras.filter((e) => e.id !== extraId),
+        porciones: marcarAlimento(
+          porciones,
+          enLaComida.mealId,
+          extra.foodId as string,
+          enLaComida.cuantas,
+        ),
+      });
     guardar({
       extras: extras.map((e) =>
         e.id === extraId ? { ...e, enElPlan: enElPlan || undefined } : e,
       ),
     });
+  };
 
   /** Lo apuntado suelto que ella mandó contar, ya en porciones. */
   const sueltas = porcionesSueltas(extras, foods);

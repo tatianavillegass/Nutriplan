@@ -95,6 +95,33 @@ export function porcionesDeExtra(
 }
 
 /**
+ * CUÁNTAS PORCIONES SON, PARA MARCARLAS EN SU COMIDA
+ * ==================================================
+ * «Cuéntamelo en el plan» contaba sólo en el total del día, así que la comida
+ * donde lo apuntaban no se movía ni una raya: se añadía el pan de arroz al
+ * desayuno, el desayuno seguía igual, y desde fuera eso es «no lo agrega».
+ *
+ * Y había otro camino —la calculadora de la etiqueta— que sí lo marcaba en su
+ * comida. Dos puertas al mismo sitio que hacían cosas distintas: la que se
+ * usaba decidía si el desayuno se enteraba.
+ *
+ * Esto es lo que hace falta para unificarlas: en cuántas porciones de **su
+ * propio alimento** se traduce lo que comió. Devuelve `undefined` cuando no se
+ * puede calcular —sin alimento del catálogo detrás, o sin gramos por
+ * porción— y entonces no hay nada que marcar.
+ */
+export function porcionesDeSuAlimento(
+  extra: Extra,
+  foods: Alimento[],
+): number | undefined {
+  const food = foods.find((f) => f.id === extra.foodId);
+  if (!food || !extra.cantidad) return undefined;
+  const gpi = gramosPorIntercambio(food);
+  if (!gpi) return undefined;
+  return extra.cantidad / gpi;
+}
+
+/**
  * LO QUE HA COMIDO SUELTO, EN PORCIONES
  *
  * Sólo lo que ella marcó como «cuéntamelo en el plan». Va aparte de las

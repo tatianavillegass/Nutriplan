@@ -1340,6 +1340,22 @@ si es una de estas decisiones:
   `pagehide` cubre el gesto de volver atrás de iOS, que puede llevarse la
   página sin pasar por «oculta». Vale para los dos lados: ella también monta
   planes en el móvil entre consultas.
+- **«Cuéntamelo en el plan» marca las porciones en su comida.** «Agrega su
+  alimento —pan de arroz— y pone en qué comida lo comió: se agrega bien. Pero
+  si lo agrega desde añadir alimento y "cuéntalo en el plan", no lo agrega.» Sí
+  lo contaba, pero **sólo en el total del día** (`porcionesSueltas` →
+  `PresupuestoDia`): la comida donde lo apuntaban no se movía ni una raya, y
+  desde fuera eso es que no se agregó. Eran **dos puertas al mismo sitio
+  haciendo cosas distintas** —la calculadora de la etiqueta sí marcaba en la
+  comida— y la que se usara decidía si el desayuno se enteraba. Ahora las dos
+  hacen lo mismo: se marca donde se comió (`porcionesDeSuAlimento` +
+  `marcarAlimento`), se ajusta con el −/+ de esa comida y se quita con su ×,
+  que es donde se va a buscar. **Y deja de guardarse como extra**: estaría
+  contado dos veces, una en la comida y otra en el total. Lo que sigue igual:
+  «fue de más» es un extra —suma encima sin quitar nada—, lo apuntado **sin
+  comida** (desde el panel del día) cuenta en el total como hasta ahora, y lo
+  que no tiene alimento del catálogo detrás tampoco se puede marcar, porque no
+  hay porciones que calcular.
 - **Lo que viene de una receta se puede bajar, no sólo quitar.** «Si agrega el
   wrap de atún cremoso y le aparece que se pasó en grasa, debe poder bajar la
   porción de aguacate.» El bloque «Apuntado de una receta» tenía **sólo una
