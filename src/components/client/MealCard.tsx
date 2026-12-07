@@ -40,6 +40,17 @@ interface Props {
    * día— y porque como enlace pequeño debajo de la tarjeta no se encontraba.
    */
   onOtra?: () => void;
+  /**
+   * LO QUE LE PUSO AL LADO, SIN TENER QUE ABRIR NADA
+   * ================================================
+   * «No le aparece el extra de arroz que le puse en el plato de pavo
+   * salteado.» Sí aparecía — dentro de «Ver ingredientes y preparación», que
+   * va cerrado. Y un acompañamiento **no es un ingrediente de la receta**: es
+   * lo que su nutricionista le añadió a ella, la diferencia entre el plato
+   * escrito y lo que tiene que comer hoy. Escondido detrás de un pliegue, se
+   * lo come quien lo abra.
+   */
+  conElPlato?: ReactNode;
 }
 
 export function MealCard({
@@ -51,6 +62,7 @@ export function MealCard({
   onAlternarHecha,
   children,
   siempreAbierta = false,
+  conElPlato,
   onLibre,
   onOtra,
 }: Props) {
@@ -125,6 +137,9 @@ export function MealCard({
           </span>
         </button>
         <RecipeMeta receta={receta} className="mt-1.5" />
+
+        {/* Lo que va con este plato: fuera del pliegue, siempre a la vista. */}
+        {conElPlato}
 
         {/* La foto, en grande: es lo que hace apetecible el plato. */}
         <div className="relative mt-3">

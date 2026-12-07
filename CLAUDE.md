@@ -546,6 +546,17 @@ si es una de estas decisiones:
   `scaleRecipe` los mete como un ingrediente más con sus gramos fijos, así que
   cuentan en los macros y en la completitud sin que ninguna pantalla se entere
   por su cuenta. La clienta los ve bajo «Además», aparte de los ingredientes.
+- **Y los ve sin abrir la receta.** «Ana Calle dice que no le aparece el extra
+  de arroz que le puse en el plato de pavo salteado»: aparecía, pero **dentro
+  de «Ver ingredientes y preparación»**, que va cerrado — en su pantalla se
+  leía «Pavo salteado» y nada más. Un acompañamiento **no es un ingrediente de
+  la receta**: es lo que ella le añadió **a esa persona**, la diferencia entre
+  el plato escrito y lo que tiene que comer hoy, y es justo lo que no puede
+  estar detrás de un pliegue — el arroz se lo come quien abra la receta y los
+  demás se quedan sin él. `MealCard` recibe `conElPlato` y lo pinta bajo el
+  nombre del plato, antes de la foto (`LoQueVaConElPlato`): una línea con lo
+  que se le suma, sin repetir la receta. Dentro sigue estando, con el resto de
+  los ingredientes, porque al cocinar se quiere la lista entera.
 - **Un acompañamiento es una receta, pero no es un plato.** La ensalada de
   tomate o el puré van al lado del salmón, no en su lugar: `Receta.acompanamiento`
   los saca de las carpetas del banco —tienen la suya, con foto pequeña, que es

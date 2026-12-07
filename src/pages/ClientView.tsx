@@ -24,6 +24,7 @@ import { OrganizaTuSemana } from "../components/client/OrganizaTuSemana";
 import { AccesoTerminado } from "../components/client/AccesoTerminado";
 import { fijosDeComida, fijosElegidos, pautaDeComida } from "../utils/fijos";
 import { LoFijoDeLaComida } from "../components/client/LoFijoDeLaComida";
+import { LoQueVaConElPlato } from "../components/client/LoQueVaConElPlato";
 import { PlanEnPreparacion } from "../components/client/PlanEnPreparacion";
 import { emailDeLaConsulta } from "../utils/supabase";
 import { columnasDeComida } from "../utils/combosGuardados";
@@ -2361,6 +2362,20 @@ export function ClientView() {
                           })
                         }
                         onAlternarHecha={() => alternarCumplida(m.id)}
+                        /*
+                         * Lo que ella le puso al lado del plato, fuera del
+                         * pliegue: dentro no lo veía nadie que no abriera la
+                         * receta, y es lo que la distingue del plato escrito.
+                         */
+                        conElPlato={
+                          <LoQueVaConElPlato
+                            acompanamientos={acompanamientosDeReceta(
+                              dayType,
+                              m.id,
+                              receta.id,
+                            )}
+                          />
+                        }
                         onLibre={
                           libres[m.id] ? undefined : () => setPidiendoLibre(m.id)
                         }
