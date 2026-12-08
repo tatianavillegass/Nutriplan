@@ -111,6 +111,25 @@ async function tras(user: User) {
   return { perfil, cuenta, sesion };
 }
 
+/**
+ * EL TESTIGO QUE GUARDA SUPABASE, FUERA
+ * =====================================
+ * Normalmente lo borra `signOut()`, pero ahora no lo esperamos: si esa
+ * petición no llega, el testigo seguiría en el navegador y al recargar la
+ * sesión volvería sola. Quien ha pedido salir tiene que quedarse fuera aunque
+ * el servidor no conteste, así que se borra aquí mismo. Supabase los guarda
+ * con el prefijo `sb-`.
+ */
+function olvidarLaSesionGuardada(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    for (const clave of Object.keys(window.localStorage))
+      if (clave.startsWith('sb-')) window.localStorage.removeItem(clave);
+  } catch {
+    /* Si el navegador no deja tocar el almacenamiento, se sale igual. */
+  }
+}
+
 /** El oyente de Supabase se registra una vez, no en cada arranque. */
 let oyendo = false;
 
@@ -249,18 +268,43 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
   },
 
+  /**
+   * SALIR NO PUEDE DEPENDER DE QUE CONTESTE EL SERVIDOR
+   * ===================================================
+   * «Aparece el botón pero cuando le hace clic no hace nada.»
+   *
+   * Esto esperaba a `signOut()` —una petición de red— **antes** de limpiar
+   * nada. Si esa petición tarda o se queda colgada —en un móvil con mala
+   * cobertura, o con una sesión que el servidor ya había caducado— no se
+   * ejecutaba ninguna de las líneas siguientes: ni se vaciaban los datos, ni
+   * se quitaba la sesión, ni cambiaba la pantalla. Desde fuera, el botón no
+   * hace nada.
+   *
+   * Cerrar sesión es, antes que nada, **un gesto local**: lo que no puede
+   * pasar es que alguien que ha pedido salir siga dentro porque el servidor
+   * no contestó. Así que primero se sale aquí y después se avisa al servidor,
+   * sin esperarlo.
+   */
   salir: async () => {
     if (hayNube) {
-      try {
-        await nube().auth.signOut();
-      } catch (e) {
-        console.error('[auth] no se pudo cerrar sesión', e);
-      }
-      // Se limpia lo que quedaba en el navegador: si detrás entra otra
-      // persona, no debe encontrarse los clientes de la anterior.
+      /*
+       * Primero lo de este navegador: los datos de quien estaba dentro —si
+       * detrás entra otra persona no puede encontrarse sus clientes— y la
+       * sesión, que es lo que hace que la pantalla cambie.
+       */
       const { olvidarLocal } = await import('../utils/sincronizacion');
       olvidarLocal();
+      olvidarLaSesionGuardada();
       set({ sesion: null, perfil: null, cuentas: [] });
+
+      /*
+       * Y ahora el servidor, sin esperarlo. Si no llega, aquí ya se ha
+       * salido y el testigo guardado ya no está: no hay forma de volver a
+       * entrar sin la contraseña.
+       */
+      void nube()
+        .auth.signOut()
+        .catch((e) => console.error('[auth] no se pudo avisar al servidor', e));
       return;
     }
     salir();

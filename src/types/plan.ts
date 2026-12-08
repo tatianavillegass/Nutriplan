@@ -402,6 +402,41 @@ export interface Acompanamiento {
   deRecetaNombre?: string;
 }
 
+/**
+ * LOS GRAMOS SON DE ESTE DÍA; EL PLATO, DE TODOS
+ * ==============================================
+ * Los retoques de una receta se guardaban **sólo en el tipo de día que se
+ * está mirando**, y con un plan de día base y día de entreno eso es la mitad
+ * de los días sin el arroz que se le puso al pavo — y, peor, con el pimiento
+ * que no puede comer de vuelta. «Las recetas siguen sin aparecer los
+ * acompañamientos»: aparecían, pero sólo los días del tipo en el que estaba
+ * al ponerlos.
+ *
+ * Son dos cosas distintas y por eso van a sitios distintos:
+ *
+ *  · **Los gramos a mano** son de ese día. Es lo que la pantalla promete —«los
+ *    gramos que ajustes a mano sí son de este día»— y tiene sentido: un plato
+ *    lleva más arroz el día que entrena.
+ *  · **Lo puesto al lado, lo quitado y lo añadido** dicen *qué es* ese plato
+ *    para ella, no cuánto. El arroz acompaña al pavo coma el día que lo coma.
+ *
+ * Esto devuelve en qué tipos de día hay que escribir lo segundo: todos los que
+ * tengan una comida que se llame igual, que es la misma regla con la que ya se
+ * comparten los platos (`comidasQueSeLlamanIgual`).
+ */
+export function dondeVaLoDelPlato(
+  plan: Pick<Plan, 'dayTypes'>,
+  mealId: string,
+): { dayTypeId: string; mealIds: string[] }[] {
+  const mismas = new Set(comidasQueSeLlamanIgual(plan as Plan, mealId));
+  return plan.dayTypes
+    .map((d) => ({
+      dayTypeId: d.id,
+      mealIds: d.meals.filter((m) => mismas.has(m.id)).map((m) => m.id),
+    }))
+    .filter((x) => x.mealIds.length > 0);
+}
+
 /** Lo que Tats le haya puesto al lado a esa receta en esa comida. */
 export function acompanamientosDeReceta(
   dayType: DayType,

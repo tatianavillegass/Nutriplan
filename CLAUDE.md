@@ -546,6 +546,18 @@ si es una de estas decisiones:
   `scaleRecipe` los mete como un ingrediente más con sus gramos fijos, así que
   cuentan en los macros y en la completitud sin que ninguna pantalla se entere
   por su cuenta. La clienta los ve bajo «Además», aparte de los ingredientes.
+- **Y valen en todos los tipos de día, no sólo en el que estabas mirando.**
+  «Las recetas siguen sin aparecer los acompañamientos»: aparecían, pero sólo
+  los días del tipo en el que estaba al ponerlos. `guardarRetoques` escribía
+  **únicamente en `dayType.id`**, y con un plan de día base y día de entreno
+  eso es la mitad de los días sin el arroz — y, peor, con el pimiento que no
+  puede comer de vuelta. Se separan dos cosas que no son iguales: **los gramos
+  a mano son de ese día** —es lo que la propia pantalla promete, y un plato
+  lleva más arroz el día que entrena— y **lo puesto al lado, lo quitado y lo
+  añadido dicen qué ES ese plato para ella**, no cuánto. Lo segundo se escribe
+  en todas las comidas que se llaman igual (`dondeVaLoDelPlato`, sobre
+  `comidasQueSeLlamanIgual`), que es la misma regla con la que ya se comparten
+  los platos entre tipos de día.
 - **Y los ve sin abrir la receta.** «Ana Calle dice que no le aparece el extra
   de arroz que le puse en el plato de pavo salteado»: aparecía, pero **dentro
   de «Ver ingredientes y preparación»**, que va cerrado — en su pantalla se
@@ -1816,6 +1828,17 @@ si es una de estas decisiones:
   se midió **no ocupa sitio**; un día suelto sin ese dato sale vacío y no se
   inventa. `calcularEvolucion` se queda **sólo para el PDF**, que es la hoja de
   una visita y ahí sí se lee «contra la anterior y contra la primera».
+- **Salir no puede depender de que conteste el servidor.** «Aparece el botón
+  pero cuando le hace clic no hace nada.» `salir()` esperaba a `signOut()`
+  —una petición de red— **antes** de limpiar nada, así que si esa petición
+  tardaba o se quedaba colgada (un móvil con mala cobertura, una sesión que el
+  servidor ya había caducado) no se ejecutaba ninguna línea de las siguientes:
+  ni se vaciaban los datos, ni se quitaba la sesión, ni cambiaba la pantalla.
+  Cerrar sesión es **antes que nada un gesto local**: lo que no puede pasar es
+  que alguien que ha pedido salir siga dentro porque el servidor no contestó.
+  Primero se sale aquí —datos, sesión y el testigo que guarda Supabase, que si
+  no al recargar volvería a entrar sola— y después se avisa al servidor **sin
+  esperarlo**.
 - **«Acceso hasta» era una nota, no una puerta — y ahora cierra.** Una clienta
   dada de baja en marzo seguía entrando en octubre y marcando comidas: la fecha
   no la comprobaba nadie. `estadoAcceso` sólo se usaba en las pantallas de la

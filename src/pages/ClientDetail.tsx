@@ -64,6 +64,7 @@ import { catalogoPermitido, evaluarAlimento } from "../utils/restrictions";
 import {
   RECETAS_POR_COMIDA,
   comidasQueSeLlamanIgual,
+  dondeVaLoDelPlato,
   planParaCliente,
   recetasDelPlan,
   fotoDelPlan,
@@ -225,25 +226,57 @@ export function ClientDetail() {
     acompanamientos: Acompanamiento[],
     quitados: string[],
     anadidos: IngredienteAnadido[],
-  ) =>
+  ) => {
+    /*
+     * LOS GRAMOS SON DE ESTE DÍA; EL PLATO, DE TODOS
+     * ==============================================
+     * Esto escribía **sólo en el tipo de día que se está mirando**, y con un
+     * plan de día base y día de entreno eso significa que la mitad de los días
+     * la clienta no ve el arroz que le pusiste al pavo — ni se le quita el
+     * pimiento que no puede comer. «Las recetas siguen sin aparecer los
+     * acompañamientos»: aparecían, pero sólo los días del tipo en el que
+     * estabas al ponerlos.
+     *
+     * Así que se separan dos cosas que no son iguales:
+     *
+     *  · **Los gramos a mano** son de este día y se quedan aquí. Es lo que la
+     *    propia pantalla promete («los gramos que ajustes a mano sí son de
+     *    este día»): un plato lleva más arroz el día que entrena.
+     *  · **Lo que le pusiste al lado, lo que le quitaste y lo que le
+     *    añadiste** dicen *qué es* ese plato para ella, no cuánto. El arroz
+     *    acompaña al pavo coma el día que lo coma, y un pimiento que no puede
+     *    comer no puede volver los martes.
+     *
+     * Se escribe en **todas las comidas que se llaman igual**, que es la misma
+     * regla con la que ya se comparten los platos entre tipos de día.
+     */
     updateDayType(plan.id, dayType.id, {
       ajustesReceta: {
         ...(dayType.ajustesReceta ?? {}),
         [mealId]: { ...(dayType.ajustesReceta?.[mealId] ?? {}), [recetaId]: ajustes },
       },
-      acompanamientos: {
-        ...(dayType.acompanamientos ?? {}),
-        [mealId]: { ...(dayType.acompanamientos?.[mealId] ?? {}), [recetaId]: acompanamientos },
-      },
-      ingredientesQuitados: {
-        ...(dayType.ingredientesQuitados ?? {}),
-        [mealId]: { ...(dayType.ingredientesQuitados?.[mealId] ?? {}), [recetaId]: quitados },
-      },
-      ingredientesAnadidos: {
-        ...(dayType.ingredientesAnadidos ?? {}),
-        [mealId]: { ...(dayType.ingredientesAnadidos?.[mealId] ?? {}), [recetaId]: anadidos },
-      },
     });
+
+    for (const { dayTypeId, mealIds } of dondeVaLoDelPlato(plan, mealId)) {
+      const d = plan.dayTypes.find((x) => x.id === dayTypeId);
+      if (!d) continue;
+
+      const conLoDelPlato = <T,>(
+        mapa: Record<string, Record<string, T>> | undefined,
+        valor: T,
+      ) => {
+        const out = { ...(mapa ?? {}) };
+        for (const id of mealIds) out[id] = { ...(out[id] ?? {}), [recetaId]: valor };
+        return out;
+      };
+
+      updateDayType(plan.id, d.id, {
+        acompanamientos: conLoDelPlato(d.acompanamientos, acompanamientos),
+        ingredientesQuitados: conLoDelPlato(d.ingredientesQuitados, quitados),
+        ingredientesAnadidos: conLoDelPlato(d.ingredientesAnadidos, anadidos),
+      });
+    }
+  };
 
   /** La planificación de la revisión pasada, para poder decir qué cambia. */
   const laAnterior = anteriorA(plan, plans);
