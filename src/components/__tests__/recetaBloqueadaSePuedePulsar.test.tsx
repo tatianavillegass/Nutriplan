@@ -7,7 +7,9 @@ import type { Receta } from '../../types/recipe';
 afterEach(cleanup);
 
 /**
- * «TAMPOCO ME DEJA DE-SELECCIONAR LOS TACOS DE CARNE»
+ * UNA RECETA BLOQUEADA SE PUEDE QUITAR Y SE PUEDE PONER
+ *
+ * «Tampoco me deja de-seleccionar los tacos de carne.»
  *
  * Los tacos estaban ya elegidos en el plan de Valeria y, al pasar a estar
  * bloqueados, el botón dejó de responder: la tarjeta entera estaba
@@ -16,7 +18,12 @@ afterEach(cleanup);
  * Pasa igual cuando cambian las restricciones del cliente después de haber
  * montado el plan, y pasaba también con los bloqueos falsos.
  *
- * La regla: bloqueada se puede **quitar**, pero no **poner**.
+ * Y tampoco se podía poner, que es lo segundo que pidió: «si está bloqueada
+ * sólo por un ingrediente, por ejemplo pimiento, yo puedo editar y quitar sólo
+ * ese ingrediente». El bloqueo está para que ella **vea** qué ingrediente no
+ * sirve, no para decidir en su lugar.
+ *
+ * La regla: bloqueada avisa, pero no cierra la puerta.
  */
 
 const TACOS = {
@@ -50,12 +57,21 @@ describe('Una receta bloqueada que ya estaba elegida', () => {
 });
 
 describe('Una receta bloqueada que no estaba elegida', () => {
-  it('no se puede añadir', () => {
+  /*
+   * Se puede poner: ella mira el motivo y decide si cambia el ingrediente,
+   * lo quita o descarta la receta.
+   */
+  it('también se puede poner', () => {
     const onClick = vi.fn();
     render(<RecipeCard receta={TACOS} bloqueada onClick={onClick} />);
 
     fireEvent.click(screen.getByText('Tacos de carne'));
 
-    expect(onClick).not.toHaveBeenCalled();
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('pero se ve que está bloqueada y por qué', () => {
+    render(<RecipeCard receta={TACOS} bloqueada nota="Tiene pimiento" />);
+    expect(screen.getByText('Tiene pimiento')).toBeTruthy();
   });
 });

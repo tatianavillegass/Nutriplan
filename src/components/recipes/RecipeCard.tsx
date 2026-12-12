@@ -56,18 +56,22 @@ export function RecipeCard({
     <button
       onClick={onClick}
       /*
-       * BLOQUEADA SE PUEDE QUITAR, PERO NO PONER
-       * =========================================
-       * Bloquear la tarjeta entera dejaba un plato atrapado: si la receta ya
-       * estaba elegida y luego pasaba a estar bloqueada —porque cambian las
-       * restricciones del cliente, o porque el bloqueo era falso— el botón no
-       * respondía y no había manera de sacarla del plan. Así que una receta
-       * bloqueada sigue sin poderse añadir, pero si ya está dentro se puede
-       * quitar con un clic.
+       * BLOQUEADA ES UN AVISO, NO UNA PUERTA CERRADA
+       * ============================================
+       * Bloquear la tarjeta entera dejaba platos atrapados —una receta ya
+       * elegida que pasaba a estar bloqueada no se podía quitar— y, sobre
+       * todo, decidía por ella. Sus palabras: «si está bloqueada sólo por un
+       * ingrediente, por ejemplo pimiento, yo puedo editar y quitar sólo ese
+       * ingrediente».
+       *
+       * Un bloqueo está para que **se vea** qué ingrediente no le sirve a esa
+       * persona: en gris, con el motivo al pie. Lo que se hace con eso es cosa
+       * de la nutricionista — cambiar el ingrediente, quitarlo (los tipos de
+       * día guardan `ingredientesQuitados`) o descartar la receta. Así que la
+       * tarjeta se puede pulsar siempre, para poner y para quitar.
        */
-      disabled={bloqueada && !seleccionada}
       aria-pressed={seleccionada}
-      className={`flex w-full flex-col overflow-hidden rounded-xl border text-left transition disabled:cursor-not-allowed ${
+      className={`flex w-full flex-col overflow-hidden rounded-xl border text-left transition ${
         seleccionada
           ? 'border-brand-500 bg-brand-50 ring-1 ring-brand-400'
           : bloqueada

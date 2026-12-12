@@ -1373,14 +1373,18 @@ si es una de estas decisiones:
   ingredientes del grupo `condimento` sin enlazar no se miran —la sal y la
   pimienta no llevan alérgenos—. «Pimiento rojo» y «Salmón crudo» escritos a
   mano siguen cazándose, que era el caso que importaba.
-- **Una receta bloqueada se puede quitar, aunque no se pueda poner.** «Tampoco
-  me deja de-seleccionar los tacos de carne.» Los tacos ya estaban elegidos y,
-  al pasar a estar bloqueados, la tarjeta entera quedaba `disabled`: un plato
-  atrapado dentro del plan, sin manera de sacarlo. Pasa cada vez que cambian
-  las restricciones de alguien **después** de montarle el plan, y pasaba
-  también con los bloqueos falsos de arriba. Ahora `RecipeCard` sólo se
-  deshabilita si está bloqueada **y no está seleccionada**: se sigue viendo en
-  gris y con el motivo, pero si ya está dentro se quita con un clic.
+- **Un bloqueo avisa; no cierra la puerta.** «Tampoco me deja de-seleccionar
+  los tacos de carne.» Los tacos ya estaban elegidos y, al pasar a estar
+  bloqueados, la tarjeta entera quedaba `disabled`: un plato atrapado dentro
+  del plan, sin manera de sacarlo. Pasa cada vez que cambian las restricciones
+  de alguien **después** de montarle el plan, y pasaba también con los bloqueos
+  falsos de arriba. Y poner tampoco se podía, que es lo otro que hacía falta:
+  «si está bloqueada sólo por un ingrediente, por ejemplo pimiento, yo puedo
+  editar y quitar sólo ese ingrediente». Un bloqueo está para que **se vea** qué
+  ingrediente no le sirve a esa persona —en gris, con el motivo al pie—; qué se
+  hace con eso lo decide ella: cambiar el ingrediente, quitarlo
+  (`ingredientesQuitados` del tipo de día) o descartar la receta. Así que
+  `RecipeCard` ya no se deshabilita nunca: se pulsa para poner y para quitar.
 - **Lo marcado se sube al salir de la app, no al volver.** «Me aparece que la
   persona no ha marcado las comidas, pero ella me dice que sí — y en cuanto
   marcan otra cosa de ese día se me pone todo verde.» Cada cambio espera **un
