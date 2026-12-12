@@ -1357,10 +1357,30 @@ si es una de estas decisiones:
   recetas que lo llevaban: se le podían pautar sin un solo aviso. El motivo era
   que el ingrediente estaba escrito a mano y `evaluarReceta` sólo miraba los
   enlazados al catálogo (`if (!food) continue`) — y hay muchos sueltos, porque
-  enlazarlos todos es trabajo. Ahora, sin enlace, **se busca por nombre**
-  (`findFood`). No es tan exacto como el enlace, pero **equivocarse avisando de
-  más es mucho mejor que callar un alimento prohibido**: un aviso se lee y se
-  descarta en un segundo, y lo otro acaba en el plato.
+  enlazarlos todos es trabajo. Ahora, sin enlace, **se busca por nombre**.
+- **«Sal» no es «salmón».** Planificando a Valeria Guevara le salían platos
+  bloqueados con motivos imposibles: una hamburguesa de pollo «tiene pescado».
+  No lleva pescado: lleva **sal**. La búsqueda por nombre del punto anterior
+  usaba `findFood`, que está hecha para **elegir** un alimento parecido —con
+  que el nombre empiece igual, vale—, y «Salmón crudo» empieza por «sal». Así
+  que cualquier receta con sal heredaba el alérgeno del salmón. La regla que
+  había escrita aquí —«equivocarse avisando de más es mejor que callar un
+  alimento prohibido»— **estaba mal**: un bloqueo absurdo no se cree, y quien
+  deja de creerse los avisos deja de mirar también los de verdad. Ahora las
+  restricciones usan su propia búsqueda estricta
+  (`alimentoPorNombreExacto`, en `utils/restrictions.ts`): **el nombre entero o
+  una palabra entera**, nada de tres letras que casan con cualquier cosa, y los
+  ingredientes del grupo `condimento` sin enlazar no se miran —la sal y la
+  pimienta no llevan alérgenos—. «Pimiento rojo» y «Salmón crudo» escritos a
+  mano siguen cazándose, que era el caso que importaba.
+- **Una receta bloqueada se puede quitar, aunque no se pueda poner.** «Tampoco
+  me deja de-seleccionar los tacos de carne.» Los tacos ya estaban elegidos y,
+  al pasar a estar bloqueados, la tarjeta entera quedaba `disabled`: un plato
+  atrapado dentro del plan, sin manera de sacarlo. Pasa cada vez que cambian
+  las restricciones de alguien **después** de montarle el plan, y pasaba
+  también con los bloqueos falsos de arriba. Ahora `RecipeCard` sólo se
+  deshabilita si está bloqueada **y no está seleccionada**: se sigue viendo en
+  gris y con el motivo, pero si ya está dentro se quita con un clic.
 - **Lo marcado se sube al salir de la app, no al volver.** «Me aparece que la
   persona no ha marcado las comidas, pero ella me dice que sí — y en cuanto
   marcan otra cosa de ese día se me pone todo verde.» Cada cambio espera **un

@@ -8,7 +8,6 @@ import {
 import type { Receta } from '../types/recipe';
 import type { Client } from '../types/client';
 import { PATOLOGIAS_POR_ID, PATOLOGIA_EXIGE_APTO } from '../data/patologias';
-import { findFood } from './substitutions';
 
 /**
  * RESTRICCIONES DEL CLIENTE
@@ -156,6 +155,52 @@ export function catalogoPermitido(
  * Una receta queda bloqueada si alguno de sus ingredientes obligatorios lo está.
  * Un ingrediente opcional bloqueado no tumba la receta: se avisa y se quita.
  */
+/**
+ * «SAL» NO ES «SALMÓN»
+ * ====================
+ * Para no dejar pasar un alimento prohibido escrito a mano, un ingrediente sin
+ * enlazar se busca por nombre. Pero `findFood` busca **para elegir**: con que
+ * el nombre empiece igual o esté contenido, vale — y así «Sal» acaba en
+ * «Salmón crudo», que lleva alérgeno de pescado. Resultado: una hamburguesa de
+ * pollo bloqueada por pescado, y ella dejando de fiarse de los bloqueos.
+ *
+ * Equivocarse avisando de más seguía pareciendo lo prudente, pero no lo es si
+ * el aviso es absurdo: un bloqueo que no se cree no protege a nadie, y encima
+ * tapa los de verdad.
+ *
+ * Aquí la búsqueda es estricta: **el nombre entero o una palabra entera**. «Sal»
+ * no es ninguna palabra de «salmón crudo», pero «Pan» sí lo es de «Pan pita», y
+ * «pimiento» lo es de «Pimiento rojo», que es el caso que había que cazar. Y
+ * nada por debajo de tres letras, que con dos se casa cualquier cosa.
+ */
+const sinTildes = (s: string) =>
+  s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+
+function alimentoPorNombreExacto(
+  nombre: string,
+  foods: Alimento[],
+  grupo?: string,
+): Alimento | undefined {
+  const n = sinTildes(nombre);
+  if (n.length < 3) return undefined;
+
+  const candidatos = foods.filter((f) => {
+    const fn = sinTildes(f.nombre);
+    return fn === n || fn.split(/[\s,()]+/).includes(n);
+  });
+
+  if (!candidatos.length) return undefined;
+  return (
+    candidatos.find((f) => sinTildes(f.nombre) === n) ??
+    candidatos.find((f) => f.grupo === grupo) ??
+    candidatos[0]
+  );
+}
+
 export function evaluarReceta(
   receta: Receta,
   client: Pick<Client, 'patologias' | 'alergias' | 'aversiones'>,
@@ -194,11 +239,20 @@ export function evaluarReceta(
      * pautar a quien no puede comer pimiento. Y hay muchos ingredientes
      * sueltos, porque enlazarlos todos es trabajo.
      *
-     * Buscar por nombre no es tan exacto como el enlace, pero equivocarse
-     * avisando de más es mucho mejor que callar un alimento prohibido: un
-     * aviso se lee y se descarta en un segundo, y lo otro acaba en el plato.
+     * Buscar por nombre no es tan exacto como el enlace, así que la búsqueda
+     * es estricta —el nombre entero o una palabra entera, ver
+     * `alimentoPorNombreExacto`—. Avisar de más parecía lo prudente, pero un
+     * aviso absurdo («esta hamburguesa de pollo tiene pescado», porque lleva
+     * sal) hace que se dejen de mirar todos, incluidos los de verdad.
      */
-    const food = ing.foodId ? porId.get(ing.foodId) : findFood(ing.nombre, foods, ing.grupo);
+    /*
+     * Un condimento no se mira: la sal, la pimienta y el eneldo no llevan
+     * alérgenos y buscarlos por nombre es justo de donde salían los falsos.
+     */
+    if (!ing.foodId && ing.grupo === 'condimento') continue;
+    const food = ing.foodId
+      ? porId.get(ing.foodId)
+      : alimentoPorNombreExacto(ing.nombre, foods, ing.grupo);
     if (!food) continue;
     const ev = evaluarAlimento(food, client);
     // Lo que se quita no carga: por eso los avisos sólo cuentan si se queda.
