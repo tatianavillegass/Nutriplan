@@ -712,15 +712,32 @@ export function ClientView() {
   };
 
   /**
-   * SU BIBLIOTECA: SÓLO SI LE HAN PUESTO RECETAS Y COMPONE ELLA
+   * SU BIBLIOTECA: SÓLO SI LE HAN PUESTO RECETAS
    *
-   * En fases 1 y 2 las recetas ya salen dentro de cada comida, así que una
-   * pestaña más sería el mismo material dos veces. Y si no le han elegido
-   * ninguna, una pestaña vacía es una promesa que no se cumple.
+   * «En la fase 2 no tienen acceso a las recetas, como en fase 3.» Estaba
+   * pensado al revés: como en fase 2 las recetas ya salen dentro de cada
+   * comida, una pestaña parecía el mismo material dos veces. Pero en la
+   * pantalla del día cada comida va plegada y entre ellas hay porciones,
+   * extras y lo marcado: para buscar una receta —que es lo que se hace al ir a
+   * cocinar— hay que abrir comida por comida. La pestaña es el recetario: las
+   * mismas recetas, todas juntas y a mano.
+   *
+   * En fase 1 no: ahí la comida de hoy es **una** y está abierta delante, no
+   * hay nada que buscar.
+   *
+   * Y si no le han elegido ninguna no aparece: una pestaña vacía es una
+   * promesa que no se cumple.
    */
   const hayBiblioteca =
-    plan.fase >= 3 &&
-    Object.values(recetasDelPlan(plan)).some((ids: string[]) => ids.length > 0);
+    plan.fase >= 2 &&
+    /*
+     * Asignada no es lo mismo que existente: una receta que se borró del banco
+     * deja su id en el plan, y contar ids abría la pestaña para enseñar «aún
+     * no tienes recetas aquí».
+     */
+    Object.values(recetasDelPlan(plan)).some((ids: string[]) =>
+      ids.some((id) => recipes.some((r) => r.id === id)),
+    );
 
   /**
    * UNA PESTAÑA VACÍA ENSEÑA A NO PULSARLA
@@ -1656,6 +1673,8 @@ export function ClientView() {
                 foods={foods}
                 soyElCliente={soyElCliente}
                 onUsar={usarDeLaBiblioteca}
+                /* En fase 2 estas recetas SON su plan, no ideas sueltas. */
+                sonSuPlan={plan.fase === 2}
               />
             )}
 

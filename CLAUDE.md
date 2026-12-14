@@ -330,6 +330,22 @@ si es una de estas decisiones:
   retoca lo que quiera, que es la regla de todos los atajos. **`RecetasDeConsulta`
   se retiró**: enseñaba lo mismo dentro del día de fase 4 y dos sitios con el
   mismo material acaban discrepando.
+- **La pestaña «Recetas» también en fase 2.** «En la fase 2 no tienen acceso a
+  las recetas, como en fase 3.» La pestaña empezaba en la fase 3 por un
+  razonamiento que en la práctica no se sostiene: como en fase 2 las recetas ya
+  salen dentro de cada comida, una pestaña parecía el mismo material dos veces.
+  Pero en la pantalla del día **cada comida va plegada**, y entre una y otra hay
+  porciones, extras y lo marcado: para **buscar** una receta —que es lo que se
+  hace al ir a cocinar, no al ir a comer— había que abrir comida por comida. La
+  pestaña es el recetario: las mismas recetas, todas juntas y a mano. En fase 1
+  no, que ahí la comida de hoy es una y está abierta delante. Y la frase de
+  arriba cambia (`sonSuPlan`): en fase 3 es «no tienes que comer esto», porque
+  mandan sus porciones y las recetas son ideas; en fase 2 come de entre estas
+  recetas, así que decírselo contradiría su plan. **Asignada no es existente**:
+  una receta borrada del banco deja su id en el plan, y contar ids abría la
+  pestaña para enseñar «aún no tienes recetas aquí», que es justo la pestaña
+  vacía que se quería evitar — ahora se comprueba que la receta siga en el
+  banco.
 - **Las porciones que gasta una receta salen de la receta, no de la casilla de
   la comida.** En fase 3 «me lo he comido» no apuntaba nada y ella lo vio como
   «no se están agregando a su plan — no sabe cuántas porciones tiene

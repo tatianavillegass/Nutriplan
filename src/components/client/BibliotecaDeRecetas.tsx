@@ -43,6 +43,15 @@ interface Props {
   onUsar?: (meal: Meal, receta: Receta, reparto: Record<string, number>) => void;
   /** «Me lo he comido» sólo lo pulsa quien come, no quien pauta. */
   soyElCliente?: boolean;
+  /**
+   * EN FASE 2 ESTAS RECETAS SON EL PLAN, NO IDEAS SUELTAS
+   *
+   * En fase 3 la frase correcta es «no tienes que comer esto»: lo que manda
+   * son sus porciones y las recetas están para cuando no se le ocurre nada. En
+   * fase 2 es al revés —come de entre estas recetas—, así que decirle que no
+   * hace falta comerlas sería contradecir su plan.
+   */
+  sonSuPlan?: boolean;
 }
 
 /**
@@ -69,6 +78,7 @@ export function BibliotecaDeRecetas({
   foods,
   onUsar,
   soyElCliente = false,
+  sonSuPlan = false,
 }: Props) {
   const [viendo, setViendo] = useState<string | null>(null);
   /** De qué comida es la receta abierta: la misma puede estar en dos. */
@@ -88,8 +98,8 @@ export function BibliotecaDeRecetas({
       <section className="rounded-2xl border border-slate-200 bg-white p-5 text-center">
         <p className="text-sm font-medium text-slate-700">Aún no tienes recetas aquí</p>
         <p className="mt-1 text-xs leading-snug text-slate-500">
-          Tu nutricionista te irá poniendo ideas para cada comida. Mientras tanto, tus
-          porciones del día siguen en «Hoy».
+          Tu nutricionista te irá poniendo {sonSuPlan ? 'recetas' : 'ideas'} para cada
+          comida. Mientras tanto, lo de hoy sigue en «Hoy».
         </p>
       </section>
     );
@@ -98,8 +108,9 @@ export function BibliotecaDeRecetas({
   return (
     <div className="space-y-4">
       <p className="text-xs leading-snug text-slate-500">
-        Ideas para cada comida, con los gramos ya ajustados a lo que te toca hoy. No tienes
-        que comer esto: están aquí para cuando no se te ocurra qué hacer.
+        {sonSuPlan
+          ? 'Todas tus recetas juntas, con los gramos ya ajustados a lo que te toca hoy. Las mismas que ves en cada comida, aquí para buscarlas y cocinar.'
+          : 'Ideas para cada comida, con los gramos ya ajustados a lo que te toca hoy. No tienes que comer esto: están aquí para cuando no se te ocurra qué hacer.'}
       </p>
 
       {porComida.map(({ meal, recetas }) => (
@@ -109,7 +120,14 @@ export function BibliotecaDeRecetas({
               {meal.nombre}
             </h2>
             <span className="text-[11px] text-slate-400">
-              {recetas.length} {recetas.length === 1 ? 'idea' : 'ideas'}
+              {recetas.length}{' '}
+              {sonSuPlan
+                ? recetas.length === 1
+                  ? 'receta'
+                  : 'recetas'
+                : recetas.length === 1
+                  ? 'idea'
+                  : 'ideas'}
             </span>
           </div>
 
