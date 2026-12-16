@@ -4,6 +4,7 @@ import { edadDe } from "../../types/client";
 import type { FormulaGrasaId, Medicion } from "../../types/anthropometry";
 import { useAppStore } from "../../store/useAppStore";
 import { calcComposicion, calcularEvolucion } from "../../utils/anthropometry";
+import { tablaDeAntropometria, tomasDelInforme } from "../../utils/seguimientoEnTabla";
 import { AnthroForm } from "./AnthroForm";
 import { AnthroResults } from "./AnthroResults";
 import { AnthroTimeline } from "./AnthroTimeline";
@@ -55,6 +56,21 @@ export function AnthroTab({ client, onClientChange }: Props) {
     () => calcularEvolucion(propias, client.sexo, edadDe(client), formula),
     [propias, client.sexo, client, formula],
   );
+
+  /**
+   * LA EVOLUCIÓN QUE SE LLEVA EN PAPEL
+   *
+   * «Que la persona vea cómo ha sido la evolución desde el inicio, o las
+   * últimas 4 si lleva mucho tiempo.» Las mismas filas que la tabla de la
+   * pantalla, recortadas a lo que cabe en un folio (`tomasDelInforme`).
+   */
+  const comparativa = useMemo(() => {
+    const { tomas, omitidas } = tomasDelInforme(propias);
+    return {
+      ...tablaDeAntropometria(tomas, client.sexo, edadDe(client), formula),
+      omitidas,
+    };
+  }, [propias, client, formula]);
 
   const composicion = useMemo(
     () =>
@@ -183,6 +199,7 @@ export function AnthroTab({ client, onClientChange }: Props) {
             evolucion={evolucion}
             formula={formula}
             numeroVisita={propias.findIndex((m) => m.id === actual.id) + 1}
+            comparativa={comparativa}
           />
         </HojaImprimible>
       )}

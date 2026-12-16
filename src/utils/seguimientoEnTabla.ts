@@ -128,6 +128,35 @@ export function tablaDeMedidas(medidas: Medida[]): {
  * de composición que ella ya calcula aparte: suma de 6, de 8, los dos
  * porcentajes de grasa y la masa muscular.
  */
+/**
+ * QUÉ TOMAS ENTRAN EN EL INFORME IMPRESO
+ * ======================================
+ * «Que la persona vea cómo ha sido la evolución desde el inicio, o las últimas
+ * 4 si es alguien que lleva mucho tiempo.»
+ *
+ * En pantalla caben todas —la tabla se desplaza—, pero un folio no se
+ * desplaza: con ocho visitas las columnas salen ilegibles. Así que entran
+ * cuatro.
+ *
+ * Y las cuatro no son las cuatro últimas: es **la primera y las tres
+ * últimas**. Quitar la primera es quitar el punto de partida, que es justo lo
+ * que la clienta quiere ver —de dónde salió—, y las intermedias de un
+ * seguimiento largo son las que menos dicen en una hoja de resumen. Se
+ * devuelve cuántas se quedaron fuera, para poder decirlo en el papel en vez de
+ * hacer un salto en silencio.
+ */
+export function tomasDelInforme(
+  mediciones: Medicion[],
+  tope = 4,
+): { tomas: Medicion[]; omitidas: number } {
+  const orden = ordenarMediciones(mediciones);
+  if (orden.length <= tope) return { tomas: orden, omitidas: 0 };
+  return {
+    tomas: [orden[0], ...orden.slice(-(tope - 1))],
+    omitidas: orden.length - tope,
+  };
+}
+
 export function tablaDeAntropometria(
   mediciones: Medicion[],
   sexo: Sexo,

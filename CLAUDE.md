@@ -1014,6 +1014,22 @@ si es una de estas decisiones:
   las categorías clínicas que ya se calculan, **ni filas vacías**. La
   bioimpedancia va en su bloque con el aviso de que no se mezcla, como en
   pantalla.
+  **Y lleva una segunda hoja con la evolución entera**: «que la persona vea
+  cómo ha sido la evolución desde el inicio, o las últimas 4 si lleva mucho
+  tiempo». Lo que había era un bloque de tres columnas —hoy, desde la
+  anterior, desde la primera—, y eso son dos saltos, no una línea: con seis
+  visitas esconde justo lo que se viene a ver. Ahora es la **misma tabla de la
+  consulta** (`tablaDeAntropometria`, las mismas filas y los mismos nombres:
+  cada pliegue, cada perímetro y el bloque de composición), una columna por
+  toma y, al final, **cuánto se ha movido desde la primera**. Un folio no se
+  desplaza como una pantalla, así que entran cuatro tomas (`tomasDelInforme`):
+  **la primera y las tres últimas**, no las cuatro últimas — quitar la primera
+  es quitar el punto de partida, que es lo que la clienta quiere ver. Si se
+  quedan visitas fuera, **la hoja lo dice** en vez de hacer el salto callando.
+  Va en página aparte porque es la que se mira con ella delante, mientras que
+  la primera es la que se archiva. La tabla se repinta para papel
+  (`TablaImpresa`): la de pantalla se desplaza a lo ancho, y en un folio eso
+  recorta las últimas columnas, que son las que importan.
 - **La calculadora es para lo envasado, no para comer fuera.** En fase 3, la
   clienta copia la etiqueta y los gramos y ve a cuántas porciones equivale. El
   alimento que sale vive en `RegistroDia.alimentosPropios` y se pasa junto al

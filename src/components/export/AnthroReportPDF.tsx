@@ -15,6 +15,7 @@ import {
   type PliegueId,
 } from '../../types/anthropometry';
 import { fechaLarga } from './printing';
+import type { ColumnaDeToma, GrupoDeFilas } from '../common/TablaDeSeguimiento';
 
 /**
  * EL INFORME DE ANTROPOMETRÍA
@@ -39,6 +40,14 @@ import { fechaLarga } from './printing';
 
 const num = (v: number | undefined, dec = 1, unidad = '') =>
   v === undefined || Number.isNaN(v) ? '—' : `${v.toFixed(dec)}${unidad ? ` ${unidad}` : ''}`;
+
+/** La fecha de una columna: en una cabecera estrecha no cabe el mes escrito. */
+const fechaCorta = (iso: string) => {
+  const d = new Date(`${iso.slice(0, 10)}T12:00:00`);
+  return Number.isNaN(d.getTime())
+    ? iso
+    : d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit', year: '2-digit' });
+};
 
 /** Un cambio con su signo: lo que se lee de un vistazo es si sube o baja. */
 const conSigno = (v: number | undefined, dec = 1) =>
@@ -77,6 +86,94 @@ function Datos({ filas }: { filas: [string, string][] }) {
   );
 }
 
+/**
+ * LA MISMA TABLA DE LA PANTALLA, EN PAPEL
+ * =======================================
+ * No se reutiliza `TablaDeSeguimiento` tal cual porque aquella está hecha para
+ * una pantalla estrecha: se desplaza a lo ancho y deja la primera columna
+ * fija. En un folio eso recorta las columnas que no caben — justo las últimas,
+ * que son las que importan. Aquí caben todas porque son cuatro como mucho
+ * (`tomasDelInforme`), así que la tabla es plana y se imprime entera.
+ *
+ * Los datos sí son los mismos (`tablaDeAntropometria`): una medida no puede
+ * llamarse de una manera en la consulta y de otra en el papel que se lleva.
+ */
+function TablaImpresa({
+  columnas,
+  grupos,
+}: {
+  columnas: ColumnaDeToma[];
+  grupos: GrupoDeFilas[];
+}) {
+  const conFilas = grupos.filter((g) => g.filas.length > 0);
+  if (!conFilas.length) return null;
+
+  return (
+    <table className="w-full text-[10px]">
+      <thead>
+        <tr className="text-[9px] tracking-wide text-slate-400 uppercase">
+          <th className="py-1 text-left font-medium">Medida</th>
+          {columnas.map((c) => (
+            <th key={c.fecha} className="py-1 text-right font-medium">
+              {fechaCorta(c.fecha)}
+            </th>
+          ))}
+          {/* Lo que de verdad se viene a ver: cuánto se ha movido en total. */}
+          <th className="py-1 text-right font-medium">Desde el inicio</th>
+        </tr>
+      </thead>
+      {conFilas.map((g, i) => (
+        <tbody key={g.titulo ?? `g${i}`}>
+          {g.titulo && (
+            <tr>
+              <td
+                colSpan={columnas.length + 2}
+                className="pt-3 pb-0.5 text-[9px] font-bold tracking-[0.15em] text-brand-800 uppercase"
+              >
+                {g.titulo}
+              </td>
+            </tr>
+          )}
+          {g.filas.map((f) => {
+            const primero = f.valores.find((v) => v != null);
+            const ultimo = [...f.valores].reverse().find((v) => v != null);
+            /*
+             * La talla no se compara consigo misma, y con un solo dato no hay
+             * cambio que contar: un «0,0» ahí se lee como «no se ha movido».
+             */
+            const cambio =
+              f.sinDiferencia ||
+              primero == null ||
+              ultimo == null ||
+              f.valores.filter((v) => v != null).length < 2
+                ? undefined
+                : ultimo - primero;
+            return (
+              <tr key={f.key} className="border-t border-slate-100">
+                <td className="py-1 text-slate-600">
+                  {f.label}
+                  {f.unidad ? <span className="text-slate-400"> ({f.unidad})</span> : null}
+                </td>
+                {f.valores.map((v, j) => (
+                  <td
+                    key={columnas[j]?.fecha ?? j}
+                    className="tnum py-1 text-right text-slate-900"
+                  >
+                    {num(v, f.decimales ?? 1)}
+                  </td>
+                ))}
+                <td className="tnum py-1 text-right font-medium text-slate-900">
+                  {conSigno(cambio, f.decimales ?? 1)}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      ))}
+    </table>
+  );
+}
+
 export function AnthroReportPDF({
   client,
   medicion,
@@ -84,6 +181,7 @@ export function AnthroReportPDF({
   evolucion,
   formula,
   numeroVisita,
+  comparativa,
 }: {
   client: Client;
   medicion: Medicion;
@@ -92,6 +190,14 @@ export function AnthroReportPDF({
   formula: FormulaGrasaId;
   /** La cuántas veces la has medido: «visita 3». */
   numeroVisita: number;
+  /**
+   * LA EVOLUCIÓN ENTERA, NO SÓLO EL ÚLTIMO SALTO
+   *
+   * Preparada fuera (`tablaDeAntropometria` sobre `tomasDelInforme`) para que
+   * la hoja impresa y la tabla de la pantalla sean literalmente la misma
+   * lista de medidas, en el mismo orden y con los mismos nombres.
+   */
+  comparativa?: { columnas: ColumnaDeToma[]; grupos: GrupoDeFilas[]; omitidas: number };
 }) {
   const c = composicion;
   const soma = c.somatotipo;
@@ -108,6 +214,17 @@ export function AnthroReportPDF({
    * no dice nada.
    */
   const hayComparacion = filasEvolucion.some((f) => f.deltaPrevio !== undefined);
+
+  /*
+   * LA TABLA ENTERA MANDA SOBRE EL RESUMEN DE TRES COLUMNAS
+   *
+   * El bloque de «hoy · desde la anterior · desde la primera» era lo único que
+   * había, y se queda corto en lo que ella pedía: ver la línea, no dos saltos.
+   * Cuando hay dos tomas o más, va la tabla; el bloque viejo sigue existiendo
+   * para quien llame a este informe sin pasarle el historial.
+   */
+  const laTabla =
+    comparativa && comparativa.columnas.length > 1 ? comparativa : undefined;
 
   return (
     <div className="print-doc">
@@ -158,7 +275,7 @@ export function AnthroReportPDF({
           />
         </Bloque>
 
-        {hayComparacion && (
+        {hayComparacion && !laTabla && (
           <Bloque titulo="Cómo va cambiando">
             <table className="w-full text-[11px]">
               <thead>
@@ -262,6 +379,51 @@ export function AnthroReportPDF({
           TVS Nutrición · Tatiana Villegas · Dietista-Nutricionista · Col. MAD001160
         </footer>
       </section>
+
+      {/*
+        CÓMO HAS IDO CAMBIANDO, EN SU PROPIA HOJA
+        =========================================
+        En página aparte a propósito: es la hoja que se mira con la clienta
+        delante, y la primera —la ficha de esta visita— es la que se archiva.
+        Partirla entre dos folios obligaría a pasar página a media columna.
+      */}
+      {laTabla && (
+        <section className="print-page">
+          <header className="mb-4 border-b-2 border-brand-700 pb-3">
+            <p className="text-[10px] font-semibold tracking-[0.2em] text-brand-600 uppercase">
+              Cómo has ido cambiando
+            </p>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight text-brand-900">
+              {client.nombre}
+            </h1>
+            <p className="mt-1 text-[11px] text-slate-500">
+              {laTabla.columnas.length} tomas
+              {laTabla.omitidas > 0
+                ? ` · la primera y las tres últimas (${laTabla.omitidas} ${
+                    laTabla.omitidas === 1 ? 'visita intermedia' : 'visitas intermedias'
+                  } no caben en la hoja)`
+                : ' · desde el inicio'}
+            </p>
+          </header>
+
+          <TablaImpresa columnas={laTabla.columnas} grupos={laTabla.grupos} />
+
+          {/*
+            La misma regla que en pantalla: la app no opina de un número. Un
+            perímetro que sube puede ser músculo, y decirlo en una hoja que se
+            lleva a casa sin nadie al lado que lo explique es peor que callarlo.
+          */}
+          <p className="mt-4 text-[9px] leading-snug text-slate-400">
+            Un guión quiere decir que ese día esa medida no se tomó. Lo que
+            significa cada cambio se habla en consulta: un perímetro que sube no
+            es peor ni mejor por sí mismo.
+          </p>
+
+          <footer className="mt-8 border-t border-slate-200 pt-2 text-[9px] text-slate-400">
+            TVS Nutrición · Tatiana Villegas · Dietista-Nutricionista · Col. MAD001160
+          </footer>
+        </section>
+      )}
     </div>
   );
 }
