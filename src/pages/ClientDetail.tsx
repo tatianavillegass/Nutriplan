@@ -1327,8 +1327,16 @@ export function ClientDetail() {
       entero, y un `display: block` dentro de un `display: none` no se pinta.
       Montado siempre y no al pulsar, para que el Ctrl+P del navegador saque
       el plan igual que el botón.
+
+      MENOS EN ANTROPOMETRÍA, QUE IMPRIME LO SUYO
+      ===========================================
+      «El botón de exportar PDF en antropometría me exporta el Plan.» Con las
+      dos hojas montadas a la vez, imprimir sacaba las dos — y el plan, que son
+      varias páginas, es lo que se veía. Mientras esa pestaña está abierta, lo
+      que se imprime es su informe: es lo que se ha ido a buscar ahí, con el
+      botón o con Ctrl+P.
     */}
-    {plan && (
+    {plan && tab !== "antropometria" && (
       <PlanDocument
         client={client}
         plan={paraElPapel}

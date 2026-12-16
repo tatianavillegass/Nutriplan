@@ -9,6 +9,7 @@ import { AnthroResults } from "./AnthroResults";
 import { AnthroTimeline } from "./AnthroTimeline";
 import { AnthroReportPDF } from "../export/AnthroReportPDF";
 import { usePrintDocument } from "../export/printing";
+import { HojaImprimible } from "../export/HojaImprimible";
 import { Button, Card, EmptyState } from "../common/ui";
 
 interface Props {
@@ -167,12 +168,14 @@ export function AnthroTab({ client, onClientChange }: Props) {
       </div>
 
       {/*
-        La hoja que sale al imprimir. Va FUERA del bloque de pantalla, no
-        dentro: la regla de impresión esconde `screen-only` entero, y un
-        `print-only` metido ahí dentro se escondería con él.
+        La hoja que sale al imprimir. No basta con sacarla del `screen-only` de
+        esta pestaña: la ficha entera del cliente vive dentro de otro, y la
+        regla de impresión esconde ese bloque completo. Por eso va en una
+        `HojaImprimible`, que la pinta colgando de `<body>` — si no, lo único
+        que salía por la impresora era el plan.
       */}
       {actual && composicion && (
-        <div className="print-only">
+        <HojaImprimible>
           <AnthroReportPDF
             client={client}
             medicion={actual}
@@ -181,7 +184,7 @@ export function AnthroTab({ client, onClientChange }: Props) {
             formula={formula}
             numeroVisita={propias.findIndex((m) => m.id === actual.id) + 1}
           />
-        </div>
+        </HojaImprimible>
       )}
     </>
   );

@@ -1132,6 +1132,19 @@ si es una de estas decisiones:
   regla de impresión esconde ese bloque entero, y un `display: block` dentro de
   un `display: none` no se pinta. Y montado siempre, no al pulsar, para que el
   Ctrl+P del navegador saque el plan igual que el botón.
+- **Exportar en antropometría sacaba el plan.** «El botón de exportar PDF en
+  antropometría me exporta el Plan, no el informe de composición corporal.» Dos
+  cosas, una encima de la otra. La primera: el informe estaba **dentro** de un
+  `screen-only`. La pestaña lo sacaba del suyo, pero la ficha del cliente entera
+  vive dentro de otro, y la regla esconde ese bloque completo — `display: block`
+  dentro de un `display: none` no se pinta. La segunda: el `PlanDocument` está
+  montado siempre (ver el punto anterior), así que lo único que quedaba visible
+  al imprimir era el plan. Ahora el informe se pinta colgando de `<body>` con
+  `HojaImprimible` —un portal, para no tener que sacar de la pestaña los
+  cálculos de la medición abierta— y **el plan no se monta mientras la pestaña
+  de antropometría está abierta**: ahí lo que se imprime, con el botón o con
+  Ctrl+P, es el informe, que es a lo que se ha ido. Dos hojas montadas a la vez
+  salen las dos, y gana la larga.
 - **El nombre del plato no se corta en «Reajustes».** Iba con `truncate` y al
   lado van siete botones de día: en un móvil lo que sobraba era el nombre,
   justo lo que hay que leer para decidir. Ahora se envuelve y en pantalla
