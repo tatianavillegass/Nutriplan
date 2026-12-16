@@ -2381,6 +2381,22 @@ si es una de estas decisiones:
   El dominio es de Tats, comprado en GoDaddy, y en su DNS conviven el correo de
   Outlook y su web. **En GoDaddy sólo se toca el `app`**: `www` apunta a otro
   sitio (CloudFront/systeme.io) y el `@` al aparcamiento de GoDaddy.
+- **El correo que da acceso es el canónico, no el tecleado.** «Pone su email y
+  dice que no está dada de alta.» Quien entra es cliente si su correo está en
+  una ficha (`resolverPerfil`), y la comparación era exacta — lo que deja fuera
+  un caso que pasa de verdad: **Gmail ignora los puntos**.
+  `gloria.mayol.kafati@gmail.com` y `gloriamayolkafati@gmail.com` son el mismo
+  buzón y la misma persona; para Google son la misma dirección, para un `===`
+  no. Igual con el `+etiqueta`, que se usa para filtrar el correo. Ahora las dos
+  puntas comparan la **forma canónica** (`utils/correo.ts`): la columna `email`
+  de la fila se escribe canónica en `aFilas` —y como se escribe en cada
+  sincronización, las fichas viejas se arreglan solas— y el correo con el que
+  se entra se canoniza igual antes de buscar. **Sólo en Gmail y googlemail**: en
+  otros dominios los puntos pueden ser buzones distintos, y dejar entrar a quien
+  no es sería mucho peor. La dirección de la ficha no se toca: es la que se
+  enseña y a la que se escribe. Y si aun así no hay alta, **el aviso dice con
+  qué correo ha entrado**: «no estoy dada de alta» a secas no se resuelve por
+  WhatsApp, y casi siempre la respuesta es que la ficha tiene otra dirección.
 - **Los repartos se guardan y se reutilizan.** Un reparto es el grid de
   intercambios por comida (`utils/repartos.ts`), y se guarda **por slot** —los
   ids de comida son de cada plan—, con las kcal y el número de comidas con que

@@ -97,8 +97,17 @@ export function mensajeDeError(e: unknown): string {
   const bruto = e instanceof Error ? e.message : String(e ?? '');
   const t = bruto.toLowerCase();
 
-  if (t.includes('sin_alta'))
-    return 'Este email todavía no está dado de alta. Pídele a tu nutricionista que te añada y vuelve a intentarlo.';
+  if (t.includes('sin_alta')) {
+    /*
+     * Con qué correo ha entrado, si se sabe. «No estás dada de alta» a secas
+     * no se puede resolver: casi siempre la ficha tiene otra dirección —otra
+     * cuenta, una errata, el correo del trabajo— y verlas juntas lo arregla.
+     */
+    const cual = bruto.split(':')[1]?.trim();
+    return cual
+      ? `Has entrado con ${cual} y ese email todavía no está dado de alta. Pásaselo a tu nutricionista tal cual: puede que en tu ficha tenga otra dirección.`
+      : 'Este email todavía no está dado de alta. Pídele a tu nutricionista que te añada y vuelve a intentarlo.';
+  }
   if (t.includes('invalid login credentials')) return 'Email o contraseña incorrectos.';
   if (t.includes('user already registered') || t.includes('already been registered'))
     return 'Ya hay una cuenta con ese email. Prueba a entrar.';

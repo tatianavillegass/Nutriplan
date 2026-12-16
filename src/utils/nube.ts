@@ -1,5 +1,6 @@
 import type { User } from "@supabase/supabase-js";
 import { nube, puedeSerNutricionista } from "./supabase";
+import { emailDeAcceso } from "./correo";
 import type { Client } from "../types/client";
 import type { Plan } from "../types/plan";
 import type { Receta } from "../types/recipe";
@@ -108,12 +109,20 @@ interface FilaRegistro {
  */
 export async function resolverPerfil(user: User): Promise<Perfil> {
   const email = (user.email ?? "").toLowerCase();
+  /*
+   * Se busca por la forma canónica (ver `utils/correo.ts`): quien se dio de
+   * alta como `nombre.apellido@gmail.com` y entra escribiendo
+   * `nombreapellido@gmail.com` es la misma persona, y Google lo trata como la
+   * misma dirección. La columna `email` de la fila se guarda ya canónica en
+   * `aFilas`, así que las dos puntas comparan lo mismo.
+   */
+  const buscado = emailDeAcceso(email) ?? email;
   const sb = nube();
 
   const { data: fichas } = await sb
     .from("clientes")
     .select("id, nutri_id, ficha")
-    .eq("email", email)
+    .eq("email", buscado)
     .limit(1);
 
   const ficha = fichas?.[0];
@@ -129,7 +138,13 @@ export async function resolverPerfil(user: User): Promise<Perfil> {
 
   // No es cliente de nadie. Sólo queda que sea la dueña de la consulta; si no
   // lo es, se para aquí: nadie abre consulta por su cuenta.
-  if (!puedeSerNutricionista(email)) throw new Error("SIN_ALTA");
+  /*
+   * El correo va en el error a propósito: «no estoy dada de alta» sin decir
+   * con cuál se ha entrado no se puede resolver por WhatsApp. Casi siempre la
+   * respuesta es que la ficha tiene otra dirección, y verlas las dos al lado
+   * lo resuelve en un segundo.
+   */
+  if (!puedeSerNutricionista(email)) throw new Error(`SIN_ALTA:${email}`);
 
   const nombre = (user.user_metadata?.nombre as string) || email.split("@")[0];
 
@@ -165,7 +180,8 @@ export function aFilas(nutriId: string, foto: Foto): FilaCliente[] {
   return foto.clients.map((c) => ({
     id: c.id,
     nutri_id: nutriId,
-    email: c.email?.trim().toLowerCase() || null,
+    /* Canónica: es la que da acceso. La de la ficha se queda como la escribió ella. */
+    email: emailDeAcceso(c.email),
     ficha: c,
     planes: foto.plans.filter((p) => p.clientId === c.id),
     mediciones: foto.mediciones.filter((m) => m.clientId === c.id),
