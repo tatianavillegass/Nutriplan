@@ -160,7 +160,13 @@ export function escalarMedida(medida: string, factor: number): string {
   // "1 unidad pequeña" → "2 unidades pequeñas". El resto queda igual, porque
   // en "1/2 taza de avena" sólo cambia "taza".
   const palabras = resto.split(' ');
-  const plural = total > 1;
+  /*
+   * El plural lo decide el número que se va a ESCRIBIR, no el exacto: 1,04
+   * cucharadas se escribe «1», y «1 cdas» está mal. Salía al redondear los
+   * gramos a algo que se pueda servir, que casi nunca cae en la medida justa.
+   */
+  const escrito = formatCantidad(total);
+  const plural = (parseCantidad(escrito) ?? total) > 1;
   const ajustar = (p: string) => (plural ? pluralizar(singularizar(p)) : singularizar(p));
 
   const salida = palabras.map((p, i) => {
@@ -169,7 +175,7 @@ export function escalarMedida(medida: string, factor: number): string {
     return p;
   });
 
-  return `${formatCantidad(total)} ${salida.join(' ')}`;
+  return `${escrito} ${salida.join(' ')}`;
 }
 
 /**

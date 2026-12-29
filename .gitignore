@@ -25,3 +25,10 @@ dist-ssr
 
 # Build de archivo único
 dist-file
+
+# Copias de seguridad: llevan datos reales de personas (nombres, correos,
+# pesos, patologías). Nunca se suben a GitHub, aunque estén en la carpeta
+# para hacer una prueba.
+nutriplan-*.json
+copia-*.json
+*.copia.json

@@ -1006,6 +1006,29 @@ si es una de estas decisiones:
   enviar» (`utils/filtrarClientas.ts`). **No se ordena por peso a propósito**:
   eso es un ranking de cuerpos, lo mismo que se rechazó en el reto. La barra
   sale a partir de cinco clientas; con cuatro es ruido.
+- **«Platos que mirar»: lo que cuesta no es corregir, es buscar.** «Me estoy
+  tomando mucho tiempo corrigiendo las recetas en la entrega: muchas aparecen
+  con 60 g de pollo o 2 g de aguacate… y me toca repasar todas las recetas de
+  cada tipo de día.» **El primer intento fue el equivocado** y queda escrito
+  aquí para no repetirlo: redondear las cantidades solo, a unidades que se
+  puedan servir. No vale por dos motivos que dijo ella. Uno, que 3 ml de aceite
+  **sí** se sirve —la app se habría puesto a cambiar cantidades que estaban
+  bien—. Dos, que la corrección buena **depende de la clienta**, no de la
+  receta: no hay nada que acertar automáticamente. Lo que sí se puede quitar es
+  la búsqueda. `utils/platosQueMirar.ts` recorre cada receta en cada comida de
+  cada tipo de día, ya escalada con lo que esa clienta tiene puesto, y señala
+  tres cosas: una cantidad por debajo de **media porción de ese alimento** (el
+  2 g de aguacate), una por encima del **techo de su grupo** (300 g de
+  proteína, 300 de fruta, 150 de almidón crudo, 60 de grasa…) y un ingrediente
+  que se queda **en cero**. No toca ni un número. El techo es por grupo y no
+  por porciones porque contar porciones avisaba de platos sanos: **una porción
+  de proteína son 30 g, así que 150 g de pollo son cinco porciones y son una
+  comida normal**. La lista sale en **Entrega**, arriba del todo, agrupada por
+  tipo de día, y sólo si hay algo —una tarjeta que dice «todo bien» enseña a no
+  leerla—. Y **se corrige en la propia línea**: los gramos van a `ajustesReceta`
+  de **ese** tipo de día (un plato lleva más arroz el día que entrena) y la X
+  saca el ingrediente del plato en todos, porque eso dice *qué es* el plato y
+  no cuánto.
 - **El informe de antropometría es para dársela a ella.** Hoja A4 desde la
   pestaña de antropometría (`components/export/AnthroReportPDF.tsx`), de la
   medición abierta y no siempre de la última. **No lleva lo que faltó por

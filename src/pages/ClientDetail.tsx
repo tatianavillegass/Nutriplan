@@ -39,6 +39,8 @@ import { MedidasDeCliente } from "../components/planning/MedidasDeCliente";
 import { MedidasDeLaClienta } from "../components/client/MedidasDeLaClienta";
 import { PlanDocument } from "../components/export/PlanDocument";
 import { usePrintDocument } from "../components/export/printing";
+import { PlatosQueMirar } from "../components/planning/PlatosQueMirar";
+import { platosQueMirar } from "../utils/platosQueMirar";
 import { EntrenosDeCliente } from "../components/planning/EntrenosDeCliente";
 import { SinNumerosDeCliente } from "../components/planning/SinNumerosDeCliente";
 import { SusEntrenos } from "../components/client/SusEntrenos";
@@ -277,6 +279,65 @@ export function ClientDetail() {
       });
     }
   };
+
+  /**
+   * CORREGIR DESDE LA LISTA DE «PLATOS QUE MIRAR»
+   * =============================================
+   * `guardarRetoques` escribe en el tipo de día que se está mirando, que es lo
+   * correcto cuando se corrige con el plato delante. La lista no: recorre
+   * todos los tipos de día a la vez, así que cada línea dice en cuál hay que
+   * escribir. Son las dos operaciones que ella hace al corregir —subir o bajar
+   * los gramos, y quitar el ingrediente— y nada más.
+   */
+  const fijarGramosEn = (
+    dayTypeId: string,
+    mealId: string,
+    recetaId: string,
+    ingredienteId: string,
+    gramos: number,
+  ) => {
+    const d = plan.dayTypes.find((x) => x.id === dayTypeId);
+    if (!d) return;
+    const deLaComida = d.ajustesReceta?.[mealId] ?? {};
+    updateDayType(plan.id, dayTypeId, {
+      ajustesReceta: {
+        ...(d.ajustesReceta ?? {}),
+        [mealId]: {
+          ...deLaComida,
+          [recetaId]: { ...(deLaComida[recetaId] ?? {}), [ingredienteId]: gramos },
+        },
+      },
+    });
+  };
+
+  /*
+   * Quitar un ingrediente dice **qué es** ese plato para ella, no cuánto: si
+   * le sacas el aguacate, se lo sacas coma el día que coma. Por eso se escribe
+   * en todas las comidas que se llaman igual, igual que el resto de lo del
+   * plato. (El tipo de día de la línea entra por `dondeVaLoDelPlato`.)
+   */
+  const quitarDeLaLista = (
+    _dayTypeId: string,
+    mealId: string,
+    recetaId: string,
+    ingredienteId: string,
+  ) => {
+    for (const { dayTypeId: dtId, mealIds } of dondeVaLoDelPlato(plan, mealId)) {
+      const d = plan.dayTypes.find((x) => x.id === dtId);
+      if (!d) continue;
+      const mapa = { ...(d.ingredientesQuitados ?? {}) };
+      for (const id of mealIds) {
+        const yaDeLaComida = mapa[id] ?? {};
+        const ya = yaDeLaComida[recetaId] ?? [];
+        if (ya.includes(ingredienteId)) continue;
+        mapa[id] = { ...yaDeLaComida, [recetaId]: [...ya, ingredienteId] };
+      }
+      updateDayType(plan.id, d.id, { ingredientesQuitados: mapa });
+    }
+  };
+
+  /** Lo que hay que repasar antes de enviar. Se recalcula solo al corregir. */
+  const aRepasar = platosQueMirar(plan, recipes, foods);
 
   /** La planificación de la revisión pasada, para poder decir qué cambia. */
   const laAnterior = anteriorA(plan, plans);
@@ -834,6 +895,19 @@ export function ClientDetail() {
 
       {tab === "entrega" && (
         <div className="space-y-5">
+          {/*
+            LO PRIMERO AL ENTREGAR: QUÉ HAY QUE MIRAR
+            =========================================
+            Arriba del todo porque es lo que se hace antes de enviar, y porque
+            si queda debajo de la fase y de los recursos se mira cuando ya has
+            pulsado «Enviar». Si no hay nada que mirar, no aparece.
+          */}
+          <PlatosQueMirar
+            platos={aRepasar}
+            onFijar={fijarGramosEn}
+            onQuitar={quitarDeLaLista}
+          />
+
           <Card
             title="Fase de entrega"
             subtitle="Se aplica a todo el plan del cliente"
