@@ -446,6 +446,14 @@ export function acompanamientosDeReceta(
   return dayType.acompanamientos?.[mealId]?.[recetaId] ?? [];
 }
 
+/** Lo que se le ha cambiado a una receta para una clienta concreta. */
+export interface RetoqueDeReceta {
+  /** Vacío o ausente = el del banco. */
+  nombre?: string;
+  /** Idem: los pasos de siempre mientras no se escriban otros. */
+  preparacion?: string;
+}
+
 export interface Plan {
   id: string;
   clientId: string;
@@ -471,6 +479,30 @@ export interface Plan {
    * los días en que ese mealId lleva intercambios repartidos.
    */
   recetasAsignadas?: Record<string, string[]>;
+  /**
+   * LA RECETA, CONTADA PARA ELLA
+   * ============================
+   * «Quiero poder corregir el nombre de la receta y el procedimiento. Por
+   * ejemplo: en el arroz al wok no come pimiento, entonces le quito el
+   * pimiento de los ingredientes y del procedimiento, y si en el título tiene
+   * algo alusivo al pimiento se lo quito también.»
+   *
+   * Quitar el ingrediente ya se podía (`ingredientesQuitados`), pero la receta
+   * seguía llamándose «wok de pollo y pimiento» y el paso 2 seguía diciendo
+   * «saltea el pimiento dos minutos». Una receta que nombra lo que no te vas a
+   * comer no es un despiste: es la clienta preguntando si se ha equivocado de
+   * plan.
+   *
+   * Vive **en el plan y no en el tipo de día**, porque esto dice *qué es* ese
+   * plato para ella —como lo quitado y lo añadido—, no cuánto lleva. El wok
+   * sin pimiento se llama igual coma el día que coma.
+   *
+   * Y **no toca la receta del banco**: la del banco sigue teniendo su pimiento
+   * para todas las demás. Si algún día se cambia allí, el retoque de ella
+   * manda y la ficha lo marca; perder el retoque en silencio sería devolverle
+   * el pimiento sin que nadie se entere.
+   */
+  recetasRetocadas?: Record<string, RetoqueDeReceta>;
   /**
    * La semana repartida por la nutricionista, para quien no se la organiza.
    * Es el punto de partida: lo que la clienta cambie manda sobre esto.

@@ -8,6 +8,13 @@ import { FOOD_CATALOG } from '../../data/foodCatalog';
 import type { Receta } from '../../types/recipe';
 import type { DayType } from '../../types/plan';
 
+/**
+ * El quinto argumento es **cómo se le cuenta la receta a ella**: el nombre y
+ * los pasos reescritos cuando le quitas un ingrediente que el texto nombra.
+ * Sin tocar nada va vacío, y ahí la receta sigue siendo la del banco.
+ */
+const SIN_RETOQUE = { nombre: undefined, preparacion: undefined };
+
 afterEach(cleanup);
 
 const pollo = FOOD_CATALOG.find((f) => f.nombre === 'Pechuga de pollo cruda')!;
@@ -88,7 +95,7 @@ describe('Cambiar una cantidad', () => {
     fireEvent.change(screen.getByDisplayValue('120'), { target: { value: '150' } });
     fireEvent.click(screen.getByText('Guardar cantidades'));
 
-    expect(onGuardar).toHaveBeenCalledWith({ 'i-pollo': 150 }, [], [], []);
+    expect(onGuardar).toHaveBeenCalledWith({ 'i-pollo': 150 }, [], [], [], SIN_RETOQUE);
   });
 
   it('los macros se recalculan con lo escrito, no con lo pautado', () => {
@@ -102,7 +109,7 @@ describe('Cambiar una cantidad', () => {
     const onGuardar = pintar({ 'i-pollo': 999 });
     fireEvent.click(screen.getByText('Volver a lo calculado'));
     fireEvent.click(screen.getByText('Guardar cantidades'));
-    expect(onGuardar).toHaveBeenCalledWith({}, [], [], []);
+    expect(onGuardar).toHaveBeenCalledWith({}, [], [], [], SIN_RETOQUE);
   });
 });
 
@@ -228,7 +235,7 @@ describe('Poner algo al lado de la receta', () => {
       />,
     );
     fireEvent.click(screen.getByText('Guardar cantidades'));
-    expect(onGuardar).toHaveBeenCalledWith({}, conYogur, [], []);
+    expect(onGuardar).toHaveBeenCalledWith({}, conYogur, [], [], SIN_RETOQUE);
   });
 
   it('se pueden quitar', () => {
@@ -246,7 +253,7 @@ describe('Poner algo al lado de la receta', () => {
     );
     fireEvent.click(screen.getByLabelText(new RegExp(`Quitar ${yogur.nombre}`)));
     fireEvent.click(screen.getByText('Guardar cantidades'));
-    expect(onGuardar).toHaveBeenCalledWith({}, [], [], []);
+    expect(onGuardar).toHaveBeenCalledWith({}, [], [], [], SIN_RETOQUE);
   });
 });
 

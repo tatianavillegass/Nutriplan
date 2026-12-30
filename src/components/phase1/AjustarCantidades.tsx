@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { comoSeDice, dondeSeNombra } from '../../utils/recetaParaElla';
 import type { Receta } from '../../types/recipe';
 import type { Alimento } from '../../types/food';
 import type { ExchangeCounts } from '../../utils/exchanges';
@@ -45,11 +46,17 @@ interface Props {
    * —la ensalada de tomate, el puré— en vez de sus alimentos uno a uno.
    */
   recetas?: Receta[];
+  /**
+   * Cómo se le cuenta a ella esta receta: el nombre y los pasos que ya se le
+   * hayan reescrito. Vacío = los del banco.
+   */
+  retoque?: { nombre?: string; preparacion?: string };
   onGuardar: (
     ajustes: Record<string, number>,
     acompanamientos: Acompanamiento[],
     quitados: string[],
     anadidos: IngredienteAnadido[],
+    retoque?: { nombre?: string; preparacion?: string },
   ) => void;
   onCerrar: () => void;
 }
@@ -92,6 +99,7 @@ export function AjustarCantidades({
   acompanamientos: inicial = [],
   quitados: quitadosIniciales = [],
   anadidos: anadidosIniciales = [],
+  retoque,
   recetas = [],
   onGuardar,
   onCerrar,
@@ -101,6 +109,43 @@ export function AjustarCantidades({
   const [quitados, setQuitados] = useState<string[]>(quitadosIniciales);
   const [anadidos, setAnadidos] = useState<IngredienteAnadido[]>(anadidosIniciales);
   const [tipo, setTipo] = useState<TipoAcompanamiento>('acompanamiento');
+
+  /**
+   * CÓMO SE LE CUENTA A ELLA
+   * ========================
+   * «En el arroz al wok no come pimiento: le quito el pimiento de los
+   * ingredientes y del procedimiento, y si en el título tiene algo alusivo al
+   * pimiento se lo quito también.»
+   *
+   * Se edita aquí y no en «Editar receta» porque es el mismo gesto: se quita
+   * el pimiento y, acto seguido, hay que quitarlo del texto. En «Editar
+   * receta» se cambiaría el banco, y eso se lo quita a las otras treinta.
+   *
+   * El campo empieza **vacío** y enseña el texto del banco como marca de agua:
+   * así se distingue «no he tocado nada» de «le he escrito esto», y la receta
+   * del banco puede seguir cambiando mientras ella no la haya reescrito.
+   */
+  const [nombre, setNombre] = useState(retoque?.nombre ?? '');
+  const [preparacion, setPreparacion] = useState(retoque?.preparacion ?? '');
+  const [retocando, setRetocando] = useState(!!(retoque?.nombre || retoque?.preparacion));
+
+  /*
+   * Lo que se ha quitado y sigue nombrado en el texto. No se reescribe solo:
+   * «saltea el pollo con el pimiento» borrado entero se lleva el pollo. Lo
+   * que no puede pasar es que se te pase.
+   */
+  const seSiguenNombrando = quitados
+    .map((id) => {
+      const ing = receta.ingredientes.find((i) => i.id === id);
+      if (!ing) return undefined;
+      const donde = dondeSeNombra(
+        { ...receta, nombre: nombre || receta.nombre, preparacion: preparacion || receta.preparacion },
+        ing.nombre,
+      );
+      const dicho = comoSeDice(donde);
+      return dicho ? { nombre: ing.nombre, dicho } : undefined;
+    })
+    .filter(Boolean) as { nombre: string; dicho: string }[];
 
   /**
    * QUITARLE UN INGREDIENTE A ESTA CLIENTA
@@ -447,6 +492,98 @@ export function AjustarCantidades({
         </div>
       )}
 
+      {/* ── Cómo se le cuenta a ella ──────────────────────── */}
+      <div className="mt-2 rounded-lg border border-slate-200 p-2.5">
+        {/*
+          EL AVISO, NO LA TIJERA
+          ======================
+          La app no reescribe el texto sola: un paso puede decir «saltea el
+          pollo con el pimiento», y borrarlo entero se lleva el pollo. Lo que
+          sí hace es no dejar que se te pase — que es lo que pasaba: se quitaba
+          el ingrediente y la receta seguía llamándose igual.
+        */}
+        {seSiguenNombrando.length > 0 && (
+          <div className="mb-2 rounded-md bg-amber-50 px-2.5 py-2 text-[11px] leading-snug text-amber-800">
+            {seSiguenNombrando.map((x) => (
+              <p key={x.nombre}>
+                <strong>{x.nombre}</strong> lo has quitado, pero sigue en {x.dicho}.
+              </p>
+            ))}
+          </div>
+        )}
+
+        {!retocando ? (
+          <button
+            type="button"
+            onClick={() => setRetocando(true)}
+            className="text-[11px] font-medium text-brand-700 underline underline-offset-2"
+          >
+            Reescribir el nombre y la elaboración para ella
+          </button>
+        ) : (
+          <>
+            <p className="text-[10px] font-medium tracking-wide text-slate-500 uppercase">
+              Cómo se lo cuentas a ella
+            </p>
+            <p className="mt-0.5 mb-2 text-[11px] leading-snug text-slate-600">
+              Sólo para esta clienta. La receta del banco no se toca: en blanco
+              se queda la de siempre.
+            </p>
+
+            <label className="block text-[11px] text-slate-600">
+              Nombre
+              <input
+                value={nombre}
+                onChange={(e) => setNombre(e.target.value)}
+                placeholder={receta.nombre}
+                aria-label="Nombre de la receta para esta clienta"
+                className="mt-0.5 w-full rounded-md border border-slate-300 px-2 py-1 text-sm text-slate-900"
+              />
+            </label>
+
+            <label className="mt-2 block text-[11px] text-slate-600">
+              Elaboración
+              <textarea
+                value={preparacion}
+                onChange={(e) => setPreparacion(e.target.value)}
+                placeholder={receta.preparacion}
+                aria-label="Elaboración para esta clienta"
+                rows={5}
+                className="mt-0.5 w-full rounded-md border border-slate-300 px-2 py-1 text-xs leading-relaxed text-slate-900"
+              />
+            </label>
+
+            <div className="mt-1.5 flex flex-wrap gap-2">
+              {/*
+                Copiar la del banco para no reescribirla entera: lo normal es
+                quitar una frase de tres, no inventar los pasos de cero.
+              */}
+              {!preparacion && receta.preparacion && (
+                <button
+                  type="button"
+                  onClick={() => setPreparacion(receta.preparacion ?? '')}
+                  className="text-[11px] text-brand-700 underline underline-offset-2"
+                >
+                  Partir de la del banco
+                </button>
+              )}
+              {(nombre || preparacion) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNombre('');
+                    setPreparacion('');
+                  }}
+                  className="text-[11px] text-slate-500 underline underline-offset-2"
+                >
+                  Volver a la del banco
+                </button>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+
       {/* ── Lo que se le pone al lado ─────────────────────── */}
       <div className="mt-3 rounded-lg border border-brand-200 bg-brand-50/40 p-2.5">
         <p className="text-[10px] font-medium tracking-wide text-brand-800 uppercase">
@@ -671,7 +808,14 @@ export function AjustarCantidades({
         <Button variant="outline" onClick={onCerrar}>
           Cancelar
         </Button>
-        <Button onClick={() => onGuardar(valores, acompanamientos, quitados, anadidos)}>
+        <Button
+          onClick={() =>
+            onGuardar(valores, acompanamientos, quitados, anadidos, {
+              nombre: nombre.trim() || undefined,
+              preparacion: preparacion.trim() || undefined,
+            })
+          }
+        >
           Guardar cantidades
         </Button>
       </div>

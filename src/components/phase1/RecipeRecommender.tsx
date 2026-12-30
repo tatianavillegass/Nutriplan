@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { conRetoque } from '../../utils/recetaParaElla';
 import type { Receta } from '../../types/recipe';
 import type { Meal, DayType } from '../../types/plan';
 import {
@@ -82,7 +83,11 @@ interface Props {
     quitados: string[],
     /** Y los que ella le metió a la receta: la zanahoria por el pimentón. */
     anadidos: IngredienteAnadido[],
+    /** Cómo se le cuenta: el nombre y los pasos reescritos para ella. */
+    retoque?: { nombre?: string; preparacion?: string },
   ) => void;
+  /** Lo que ya se le haya reescrito a cada receta (recetaId → retoque). */
+  retoques?: Record<string, { nombre?: string; preparacion?: string }>;
 }
 
 /** Las demás comidas para las que está marcada, en su nombre de siempre. */
@@ -142,6 +147,7 @@ export function RecipeRecommender({
   deLaAnterior,
   onEditarReceta,
   onAjustarCantidades,
+  retoques,
 }: Props) {
   const [editando, setEditando] = useState<string | null>(null);
   /**
@@ -691,8 +697,9 @@ export function RecipeRecommender({
                       quitados={quitadosDeReceta(dayType, meal.id, r.id)}
                       anadidos={anadidosDeReceta(dayType, meal.id, r.id)}
                       recetas={recetas}
-                      onGuardar={(a, ac, q, an) => {
-                        onAjustarCantidades(r.id, a, ac, q, an);
+                      retoque={retoques?.[r.id]}
+                      onGuardar={(a, ac, q, an, retoque) => {
+                        onAjustarCantidades(r.id, a, ac, q, an, retoque);
                         setAjustando(null);
                       }}
                       onCerrar={() => setAjustando(null)}
@@ -701,7 +708,15 @@ export function RecipeRecommender({
                     <ScaledRecipeView
                           recetas={recetas}
                       fijos={fijosDeComida(dayType, meal.id)}
-                      receta={r}
+                      /*
+                        Lo que se enseña es la receta **como la va a leer
+                        ella**: si le quitaste el pimiento y reescribiste el
+                        nombre, aquí tiene que verse el nombre nuevo, que es
+                        lo que hay que repasar antes de enviar. «Editar
+                        receta», en cambio, abre la del banco: ahí se cambia
+                        para las otras treinta.
+                      */
+                      receta={conRetoque(r, retoques?.[r.id])}
                       requeridos={reparto}
                       foods={foods}
                       ajustes={ajustesDeReceta(dayType, meal.id, r.id)}

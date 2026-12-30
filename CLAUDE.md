@@ -1006,6 +1006,29 @@ si es una de estas decisiones:
   enviar» (`utils/filtrarClientas.ts`). **No se ordena por peso a propósito**:
   eso es un ranking de cuerpos, lo mismo que se rechazó en el reto. La barra
   sale a partir de cinco clientas; con cuatro es ruido.
+- **La receta, contada para ella.** «Quiero poder corregir el nombre de la
+  receta y el procedimiento: en el arroz al wok no come pimiento, entonces le
+  quito el pimiento de los ingredientes y del procedimiento, y si en el título
+  tiene algo alusivo al pimiento se lo quito también.» Quitar el ingrediente ya
+  se podía (`ingredientesQuitados`), pero la receta seguía llamándose «wok de
+  pollo y pimiento» y el paso 2 seguía diciendo «saltea el pimiento»: para
+  quien lo lee eso no es un despiste, es dudar de si el plan es el suyo. Ahora
+  el nombre y la elaboración se reescriben **para esa clienta**, en
+  `Plan.recetasRetocadas`. Va **en el plan y no en el tipo de día** porque dice
+  *qué es* ese plato para ella —como lo quitado y lo añadido—, no cuánto lleva.
+  **No toca el banco**: allí sigue con su pimiento para las otras treinta, y
+  por eso se edita en «Ajustar cantidades» (que es de ella) y no en «Editar
+  receta» (que es de todas). El campo vacío significa «la del banco», así que
+  su receta sigue recibiendo los cambios que hagas allí mientras no la hayas
+  reescrito. `utils/recetaParaElla.ts` lo aplica de una pasada al principio de
+  cada pantalla (`recetarioParaElla`), y de ahí para abajo nadie tiene que
+  acordarse: el día, la biblioteca, el PDF y la hoja de la nevera ven lo mismo
+  sin ponerse de acuerdo. **Y al quitar un ingrediente la app avisa de dónde
+  sigue nombrado** —«Pimiento rojo lo has quitado, pero sigue en el nombre y en
+  2 pasos»— pero **no reescribe sola**: un paso puede decir «saltea el pollo
+  con el pimiento» y borrarlo entero se lleva el pollo. La búsqueda es por
+  palabra entera y en singular, nunca por trozos: es la misma lección que «sal»
+  y «salmón».
 - **«Platos que mirar»: lo que cuesta no es corregir, es buscar.** «Me estoy
   tomando mucho tiempo corrigiendo las recetas en la entrega: muchas aparecen
   con 60 g de pollo o 2 g de aguacate… y me toca repasar todas las recetas de

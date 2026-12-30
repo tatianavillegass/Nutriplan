@@ -41,6 +41,7 @@ import { PlanDocument } from "../components/export/PlanDocument";
 import { usePrintDocument } from "../components/export/printing";
 import { PlatosQueMirar } from "../components/planning/PlatosQueMirar";
 import { platosQueMirar } from "../utils/platosQueMirar";
+import { recetarioParaElla } from "../utils/recetaParaElla";
 import { EntrenosDeCliente } from "../components/planning/EntrenosDeCliente";
 import { SinNumerosDeCliente } from "../components/planning/SinNumerosDeCliente";
 import { SusEntrenos } from "../components/client/SusEntrenos";
@@ -336,6 +337,45 @@ export function ClientDetail() {
     }
   };
 
+  /**
+   * CÓMO SE LE CUENTA A ELLA ESA RECETA
+   * ===================================
+   * El nombre y los pasos reescritos para esta clienta. Van en el plan y no en
+   * el tipo de día porque dicen **qué es** ese plato para ella —como lo
+   * quitado y lo añadido—, no cuánto lleva: el wok sin pimiento se llama igual
+   * coma el día que coma.
+   *
+   * Y no tocan el banco: allí sigue con su pimiento para las otras treinta.
+   */
+  const guardarRetoqueDeReceta = (
+    recetaId: string,
+    retoque?: { nombre?: string; preparacion?: string },
+  ) => {
+    const ya = plan.recetasRetocadas ?? {};
+    const limpio = {
+      nombre: retoque?.nombre?.trim() || undefined,
+      preparacion: retoque?.preparacion?.trim() || undefined,
+    };
+
+    /* Sin nada escrito no se guarda una entrada vacía: se borra la que hubiera. */
+    if (!limpio.nombre && !limpio.preparacion) {
+      if (!ya[recetaId]) return;
+      const { [recetaId]: fuera, ...resto } = ya;
+      void fuera;
+      updatePlan(plan.id, { recetasRetocadas: resto });
+      return;
+    }
+
+    updatePlan(plan.id, { recetasRetocadas: { ...ya, [recetaId]: limpio } });
+  };
+
+  /**
+   * El banco contado para ella: con los nombres y los pasos que le hayas
+   * reescrito. Es lo que tiene que salir en el papel y en lo que miras de su
+   * día — no en «Editar receta», que ésa es la del banco.
+   */
+  const recetasDeElla = recetarioParaElla(plan, recipes);
+
   /** Lo que hay que repasar antes de enviar. Se recalcula solo al corregir. */
   const aRepasar = platosQueMirar(plan, recipes, foods);
 
@@ -500,14 +540,14 @@ export function ClientDetail() {
               client={client}
               plan={planActivo}
               registros={registrosCliente}
-              recipes={recipes}
+              recipes={recetasDeElla}
               foods={foods}
             />
           )}
           <QueRepite
             plan={planActivo}
             registros={registrosCliente}
-            recipes={recipes}
+            recipes={recetasDeElla}
             foods={foods}
           />
           <FollowUpPanel
@@ -1127,9 +1167,18 @@ export function ClientDetail() {
                      * en la receta del banco: la misma receta se cuadra
                      * distinto según a quién se le pauta.
                      */
-                    onAjustarCantidades={(rid, ajustes, acompanamientos, quitados, anadidos) =>
-                      guardarRetoques(m.id, rid, ajustes, acompanamientos, quitados, anadidos)
-                    }
+                    retoques={plan.recetasRetocadas}
+                    onAjustarCantidades={(
+                      rid,
+                      ajustes,
+                      acompanamientos,
+                      quitados,
+                      anadidos,
+                      retoque,
+                    ) => {
+                      guardarRetoques(m.id, rid, ajustes, acompanamientos, quitados, anadidos);
+                      guardarRetoqueDeReceta(rid, retoque);
+                    }}
                     onToggle={(rid) => {
                       const actuales = recetasEnUso[m.id] ?? [];
                       /*
@@ -1414,7 +1463,7 @@ export function ClientDetail() {
       <PlanDocument
         client={client}
         plan={paraElPapel}
-        recipes={recipes}
+        recipes={recetasDeElla}
         foods={foods}
       />
     )}

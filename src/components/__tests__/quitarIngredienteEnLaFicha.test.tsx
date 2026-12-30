@@ -68,7 +68,12 @@ describe('Quitarle un ingrediente a esta clienta', () => {
     fireEvent.click(screen.getByLabelText('Quitar Pimentón'));
     expect(screen.getByText(/No se lo pones/i)).toBeTruthy();
 
-    fireEvent.click(screen.getByText(/Pimentón/));
+    /*
+     * Por el título y no por el texto: desde que la app avisa de que el
+     * ingrediente quitado sigue nombrado en la receta, «Pimentón» aparece dos
+     * veces en la pantalla —en el aviso y en este botón—.
+     */
+    fireEvent.click(screen.getByTitle('Devolvérselo'));
     expect(screen.getByLabelText('Quitar Pimentón')).toBeTruthy();
     expect(screen.queryByText(/No se lo pones/i)).toBeNull();
   });

@@ -10,6 +10,7 @@ import {
 } from "../utils/sincronizacion";
 import { porcionesDeGolpe } from "../utils/rellenoRapido";
 import { alimentosDeSusRecetas, recetasPropiasDe } from "../utils/recetasPropias";
+import { recetarioParaElla } from "../utils/recetaParaElla";
 import { postresDelBanco, costeDelPostre } from "../utils/postres";
 import {
   lunesDe,
@@ -224,7 +225,7 @@ export function ClientView() {
     [susPlanes, id],
   );
   const catalogo = useAppStore((s) => s.foods);
-  const recipes = useAppStore((s) => s.recipes);
+  const banco = useAppStore((s) => s.recipes);
   const registros = useAppStore((s) => s.registros);
   const todasMediciones = useAppStore((s) => s.mediciones);
   const recursos = useAppStore((s) => s.recursos);
@@ -609,6 +610,17 @@ export function ClientView() {
   );
 
   /** Las que ha escrito ella, juntando todos sus días. */
+  /**
+   * LAS RECETAS, CONTADAS PARA ELLA
+   * ===============================
+   * Si su nutricionista le quitó el pimiento al wok, aquí no puede seguir
+   * llamándose «wok con pimiento» ni decir «saltea el pimiento». Se pasa el
+   * banco por el retoque una sola vez, aquí arriba, y de ahí para abajo nadie
+   * tiene que acordarse: las comidas del día, la biblioteca, los postres y la
+   * hoja de la nevera ven lo mismo sin ponerse de acuerdo.
+   */
+  const recipes = useMemo(() => recetarioParaElla(plan, banco), [plan, banco]);
+
   const misRecetas = useMemo(() => recetasPropiasDe(mios), [mios]);
 
   /**
