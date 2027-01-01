@@ -132,3 +132,28 @@ describe('Lo que ve ella', () => {
     expect(screen.getByText(/Todavía no ha apuntado ninguno/)).toBeTruthy();
   });
 });
+
+/**
+ * SIETE DÍAS EN UNA FILA DE MÓVIL
+ *
+ * «En la parte de entrenos los días de la semana se salen de la pantalla.»
+ * Siete «Miércoles» no caben, y lo que se sale no es el domingo: es la fila
+ * entera, que deja de poder pulsarse. L M X J V S D es como se escribe un
+ * calendario aquí — con la equis del miércoles, que es lo que lo distingue
+ * del martes.
+ */
+describe('La tira de la semana', () => {
+  it('lleva la inicial, no el nombre entero', () => {
+    pintar([]);
+    const tira = document.querySelectorAll('ul.flex button');
+    expect([...tira].map((b) => b.textContent?.trim()[0])).toEqual([
+      'L', 'M', 'X', 'J', 'V', 'S', 'D',
+    ]);
+  });
+
+  /* Quien no ve la pantalla necesita el nombre, y ahí sigue entero. */
+  it('pero el día completo sigue estando para quien lo necesita', () => {
+    pintar([]);
+    expect(screen.getByLabelText('Ir al Miércoles')).toBeTruthy();
+  });
+});

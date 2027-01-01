@@ -1006,6 +1006,14 @@ si es una de estas decisiones:
   enviar» (`utils/filtrarClientas.ts`). **No se ordena por peso a propósito**:
   eso es un ranking de cuerpos, lo mismo que se rechazó en el reto. La barra
   sale a partir de cinco clientas; con cuatro es ruido.
+- **Siete días en una fila de móvil son siete letras.** «En la parte de
+  entrenos los días de la semana se salen de la pantalla.» La tira escribía
+  «Miércoles» entero en cada una de las siete columnas; lo que se salía no era
+  el domingo, era la fila, y con ella la posibilidad de pulsar para ir a otro
+  día. Ahora va la inicial —**L M X J V S D**, con la equis del miércoles, que
+  es como se escribe un calendario aquí y lo que lo distingue del martes
+  (`inicialDelDia`)—. El nombre completo no se pierde: sigue en el `aria-label`
+  y en el título, que es donde hace falta para quien no ve la pantalla.
 - **La receta, contada para ella.** «Quiero poder corregir el nombre de la
   receta y el procedimiento: en el arroz al wok no come pimiento, entonces le
   quito el pimiento de los ingredientes y del procedimiento, y si en el título

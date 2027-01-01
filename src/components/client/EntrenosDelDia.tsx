@@ -7,7 +7,7 @@ import {
   nombreDelEntreno,
   semanaDeEntrenos,
 } from '../../utils/entrenos';
-import { nombreDelDia } from '../../utils/menuSemana';
+import { inicialDelDia, nombreDelDia } from '../../utils/menuSemana';
 
 interface Props {
   /** Todos sus días, para pintar la semana. */
@@ -181,7 +181,12 @@ export function EntrenosDelDia({
                       : 'border-slate-200 bg-white text-slate-400'
                 }`}
               >
-                {nombreDelDia(d.fecha)}
+                {/*
+                  La inicial y no el nombre: siete «Miércoles» en una fila se
+                  salen de un móvil y la tira deja de poder pulsarse. El nombre
+                  sigue entero en el `aria-label` de arriba.
+                */}
+                {inicialDelDia(d.fecha)}
                 {d.entrenos.length > 1 && <span className="ml-0.5">{d.entrenos.length}</span>}
               </button>
             </li>

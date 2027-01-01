@@ -99,6 +99,26 @@ export function nombreDelDia(iso: string): string {
   return NOMBRES[dia === 0 ? 6 : dia - 1];
 }
 
+/**
+ * LA INICIAL, PARA CUANDO SON SIETE EN UNA FILA
+ * =============================================
+ * «En la parte de entrenos los días de la semana se salen de la pantalla.»
+ * Siete nombres enteros no caben en un móvil, y el que se sale no es el
+ * domingo: se sale la fila entera y deja de poder pulsarse.
+ *
+ * **L M X J V S D** es como se escribe un calendario en España —la equis del
+ * miércoles incluida, que es lo que lo distingue del martes—. El nombre
+ * completo no se pierde: sigue en el `aria-label` y en el título, que es donde
+ * hace falta para quien no ve la pantalla.
+ */
+const INICIALES = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+
+export function inicialDelDia(iso: string): string {
+  const [a, m, d] = iso.split('-').map(Number);
+  const dia = new Date(Date.UTC(a, m - 1, d)).getUTCDay();
+  return INICIALES[dia === 0 ? 6 : dia - 1];
+}
+
 /** El menú de esa semana, leído del registro del lunes. */
 export function menuDeLaSemana(
   registros: RegistroDia[],
